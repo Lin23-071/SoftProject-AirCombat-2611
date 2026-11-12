@@ -2,6 +2,8 @@
 
 哈工大（深圳）《软件构造实践》课程工作区：课程材料 + 笔记站 + 小组 Android 项目（迁移 Windows 端程序 + 网络功能）。
 
+**仓库**：https://github.com/Lin23-071/SoftProject-AirCombat-2611 （私有） · **成员**：Q / 卷
+
 ## 目录结构
 
 ```text
