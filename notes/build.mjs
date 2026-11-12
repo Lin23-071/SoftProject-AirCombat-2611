@@ -283,7 +283,7 @@ function mdToHtml(src, ctx, page) {
       const tagName = open[1];
       const openRe = new RegExp('<' + tagName + '\\b', 'g');
       const closeRe = new RegExp('</' + tagName + '>', 'g');
-      let depth = (line.match(openRe) || []).length;
+      let depth = (line.match(openRe) || []).length - (line.match(closeRe) || []).length;
       const buf = [line];
       i++;
       while (i < lines.length && depth > 0) {
@@ -474,7 +474,8 @@ function render(groups, pages, done, total) {
     .replaceAll('/*__CSS__*/', () => css)
     .replaceAll('/*__JS__*/', () => 'PAGES=' + payload + ';'
       + 'MEMBERS=' + JSON.stringify(MEMBERS.map((n) => ({ n, c: authorColor(n) }))) + ';'
-      + 'READBASE=' + JSON.stringify(readBaseState()) + ';' + NL + js)
+      + 'READBASE=' + JSON.stringify(readBaseState()) + ';'
+      + 'ASSIGNMENT=' + JSON.stringify(JSON.parse(readFileSync(join(HERE, 'assignment.json'), 'utf8'))).replace(/</g, '\\u003c') + ';' + NL + js)
     .replaceAll('<!--__NAV__-->', () => nav)
     .replaceAll('<!--__PAGES__-->', () => pages.map((p) => '<section class="page" data-slug="' + esc(p.slug) + '" hidden>' + p.html + '</section>').join(NL))
     .replaceAll('__TITLE__', () => SITE_TITLE)

@@ -480,6 +480,71 @@
   });
   backtop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
+  /* 任务书：本机草稿 + 可提交的 JSON 基线 */
+  (function () {
+    var host = document.getElementById('assignment-form');
+    if (!host) return;
+    var fields = [
+      ['overview', '一、项目概述', '简要描述项目内容，并说明实施意义。'],
+      ['choice', '二、原有功能迁移分析', '1. 选择迁移哪位小组成员的代码，为什么？'],
+      ['reuse', '2. 可复用模块及依据', '说明可复用的部分及原因。'],
+      ['rebuild', '3. 需重新开发的模块及依据', '说明需适配安卓平台的功能及原因。'],
+      ['network', '三、新增网络功能设计', '至少规划 2 项，分别说明功能内容、设计原因及简要技术实现思路。'],
+      ['work', '四、小组成员分工及依据', '列出班级、学号和姓名，并说明各成员分工及依据。'],
+      ['outcome', '五、预期结果', '描述预期实现的功能和成果。']
+    ];
+    var key = 'aircombat-assignment-draft-v1';
+    var base = JSON.stringify(ASSIGNMENT);
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    var values = saved && saved.values ? saved.values : ASSIGNMENT;
+    var warning = saved && saved.base !== base;
+    var notice = document.createElement('p');
+    notice.className = 'assignment-status';
+    notice.setAttribute('role', 'status');
+    host.appendChild(notice);
+    var controls = document.createElement('div');
+    controls.className = 'assignment-controls';
+    controls.innerHTML = '<button type="button" class="tbtn" data-action="export">导出共享文件</button> <button type="button" class="tbtn" data-action="reset">放弃本机草稿，载入仓库版本</button>';
+    host.appendChild(controls);
+    var inputs = {};
+    fields.forEach(function (f) {
+      var wrap = document.createElement('div'); wrap.className = 'assignment-field';
+      var label = document.createElement('label'); label.htmlFor = 'assignment-' + f[0]; label.textContent = f[1];
+      var hint = document.createElement('p'); hint.className = 'assignment-hint'; hint.textContent = f[2];
+      var input = document.createElement('textarea'); input.id = label.htmlFor; input.rows = 5;
+      input.value = typeof values[f[0]] === 'string' ? values[f[0]] : ASSIGNMENT[f[0]];
+      inputs[f[0]] = input;
+      wrap.appendChild(label); wrap.appendChild(hint); wrap.appendChild(input); host.appendChild(wrap);
+      input.addEventListener('input', save);
+    });
+    function showStatus(message) { notice.textContent = message; }
+    function save() {
+      var out = {}; fields.forEach(function (f) { out[f[0]] = inputs[f[0]].value; });
+      try {
+        localStorage.setItem(key, JSON.stringify({base: saved && warning ? saved.base : base, values: out}));
+        showStatus(warning ? '仓库版本已变化，本机草稿已保留。导出前请先与队友核对并合并。' : '已保存在本机浏览器；导出并通过 Git 同步后队友才能看到。');
+      } catch (e) { showStatus('本机保存失败，请立即导出共享文件以免丢失。'); }
+    }
+    controls.addEventListener('click', function (e) {
+      var action = e.target.dataset.action;
+      if (action === 'export') {
+        if (warning && !confirm('仓库版本已变化。请先核对并合并队友的内容，确定继续导出本机草稿吗？')) return;
+        var out = {}; fields.forEach(function (f) { out[f[0]] = inputs[f[0]].value; });
+        var url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2) + '\n'], {type: 'application/json'}));
+        var a = document.createElement('a'); a.href = url; a.download = 'assignment.json'; a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showStatus('已导出：请将下载的 assignment.json 替换 notes/assignment.json，重建站点并提交推送。');
+      } else if (action === 'reset' && confirm('将丢弃本机任务书草稿，载入仓库版本。是否继续？')) {
+        try { localStorage.removeItem(key); } catch (err) {}
+        saved = null; warning = false;
+        fields.forEach(function (f) { inputs[f[0]].value = ASSIGNMENT[f[0]]; });
+        showStatus('已载入仓库版本。');
+      }
+    });
+    showStatus(warning ? '仓库版本已变化，本机草稿已保留；请先核对队友修改。' : '编辑自动保存在本机浏览器；导出并通过 Git 同步后队友才能看到。');
+  })();
+
   /* ------------------------------------------------ 启动 */
   refreshReadUI();
   go(readHash(), { silent: true });
