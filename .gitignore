@@ -9,3 +9,6 @@ desktop.ini
 
 # 构建中间物（site/ 是产物但保留提交，方便不装 Node 的同学直接看 html；
 # 若以后仓库变大可改为忽略 site/）
+
+# 临时截图（自查布局用，不提交）
+notes/_shot_*.png
