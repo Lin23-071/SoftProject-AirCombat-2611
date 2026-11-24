@@ -14,6 +14,8 @@
 │   ├── assets/          # 站点样式壳（shell.html / site.css / app.js）
 │   ├── build.mjs        # 零依赖生成器
 │   └── site/index.html  # 构建产物（单文件，双击可看）
+├── windows-original/    # Windows 端原版代码（Q 的 AircraftWar，只读迁移基线）
+│   └── AircraftWar/
 └── README.md
 ```
 
