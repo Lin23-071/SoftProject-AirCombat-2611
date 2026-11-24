@@ -1,6 +1,9 @@
 # AircraftWar2026 逻辑层迁移说明
 
-> 负责人：Q ｜ 日期：2026-11-24 ｜ 状态：`assembleDebug` 通过，APK 12.4 MB
+> 代码产出：Q（AI 辅助）｜ 实机验收与调优：卷 ｜ 日期：2026-11-24 ｜ 状态：`assembleDebug` 通过，APK 12.4 MB
+
+> [!NOTE]
+> 分工口径：代码由 Q 产出（AI 辅助标 Q），**实机验证、调优、后续接手归卷**（任务书：卷负责 Android 客户端）。详见笔记站 [[分工与里程碑]] 的 M2 二级拆分。
 
 ## 包结构
 
@@ -36,6 +39,18 @@ generateEnemy → generateBoss → shootAction → bulletsMoveAction
 → propsMoveAction → aircraftsMoveAction → crashCheckAction
 → postProcessAction → checkResultAction → updateDifficultyProgression
 ```
+
+## 卷的接手清单（实验二验收前）
+
+1. **实机验证**（课件四步每步都要「能跑」）：
+   - 装 APK，Logcat 无红错
+   - 背景铺满、英雄机/敌机/子弹图片正确显示、无 OOM
+   - 敌机持续生成与下落、子弹发射、40ms 节奏流畅
+   - 手指拖动跟手、命中敌机消失并计分、边界不跑飞
+2. **可优化点**（验收前酌情）：
+   - `ImageManager.scaledBackground()` 的大图缩放策略、横竖屏适配
+   - 帧率与碰撞手感、`GameCore` 难度参数按真机体验微调
+   - 界面观感（当前 `MainActivity` 直接承载 SurfaceView，无布局装饰）
 
 ## 暂未实现（按课件留到后续实验）
 
