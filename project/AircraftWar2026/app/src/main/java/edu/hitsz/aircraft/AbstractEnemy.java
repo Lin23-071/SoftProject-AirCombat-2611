@@ -3,7 +3,7 @@ package edu.hitsz.aircraft;
 import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.observer.EnemyObserver;
 
-import java.util.LinkedList;
+import java.util.Collections;
 import java.util.List;
 
 public abstract class AbstractEnemy extends AbstractAircraft implements EnemyObserver {
@@ -106,7 +106,7 @@ public abstract class AbstractEnemy extends AbstractAircraft implements EnemyObs
     @Override
     public List<BaseBullet> shoot() {
         if (frozen) {
-            return new LinkedList<>();
+            return Collections.emptyList();
         }
         return super.shoot();
     }

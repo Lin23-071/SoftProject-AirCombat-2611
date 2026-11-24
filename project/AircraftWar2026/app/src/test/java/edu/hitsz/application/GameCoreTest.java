@@ -6,6 +6,7 @@ import edu.hitsz.aircraft.MobEnemy;
 import edu.hitsz.basic.GameBounds;
 import edu.hitsz.basic.SpriteSize;
 import edu.hitsz.bullet.HeroBullet;
+import edu.hitsz.bullet.EnemyBullet;
 import static org.junit.Assert.*;
 
 public class GameCoreTest {
@@ -15,6 +16,7 @@ public class GameCoreTest {
         GameBounds.set(512, 768);
         SpriteSize.put("MobEnemy", 75, 50);
         SpriteSize.put("HeroBullet", 10, 25);
+        SpriteSize.put("EnemyBullet", 10, 18);
         SpriteSize.put("HeroAircraft", 100, 83);
         game = new GameCore("normal");
     }
@@ -29,6 +31,19 @@ public class GameCoreTest {
         assertEquals(10, game.score);
         game.step();
         assertEquals(10, game.score);
+    }
+
+    @Test public void nonfatalEnemyBulletHitsOnceAndPlayContinues() {
+        game.moveHeroTo(200, 300);
+        int hp = game.heroAircraft.getHp();
+        game.enemyBullets.add(new EnemyBullet(200, 290, 0, 10, 20));
+        game.step();
+        assertTrue(game.enemyBullets.isEmpty());
+        assertFalse(game.gameOver);
+        game.moveHeroTo(100, 400);
+        game.step();
+        assertEquals(100, game.heroAircraft.getLocationX());
+        assertEquals(hp - 20, game.heroAircraft.getHp());
     }
 
     @Test public void aircraftCanCollideBeforeFirstShot() {

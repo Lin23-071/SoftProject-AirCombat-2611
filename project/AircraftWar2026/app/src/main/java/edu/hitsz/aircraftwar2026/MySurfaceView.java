@@ -6,11 +6,13 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.util.Log;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
 import androidx.annotation.NonNull;
+import java.util.concurrent.TimeUnit;
 
 import edu.hitsz.application.GameCore;
 import edu.hitsz.basic.AbstractFlyingObject;
@@ -18,7 +20,13 @@ import edu.hitsz.basic.GameBounds;
 
 /** 在同一游戏坐标系中更新对象、绘制战场和处理触摸。 */
 public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
+    private static final long FRAME_NANOS = TimeUnit.MILLISECONDS.toNanos(40);
+    private static final String FRAME_TAG = "AircraftWarFrames";
     private final Object stateLock = new Object();
+    // UI 线程只发布最近的触点，游戏线程在下一次逻辑更新前读取。
+    private final Object touchLock = new Object();
+    private float touchX, touchY;
+    private boolean touchPending;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Rect backgroundCrop = new Rect();
     private final Rect field = new Rect();
@@ -38,11 +46,12 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        synchronized (stateLock) {
-            if (game == null) return false;
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
-                game.moveHeroTo(event.getX() / scale, event.getY() / scale);
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+            synchronized (touchLock) {
+                touchX = event.getX();
+                touchY = event.getY();
+                touchPending = true;
             }
         }
         return true;
@@ -83,13 +92,30 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     @Override
     public void run() {
         SurfaceHolder holder = getHolder();
+        boolean traceHits = Log.isLoggable(FRAME_TAG, Log.DEBUG);
+        long lastHitStart = 0;
         while (running) {
-            Canvas canvas = holder.lockCanvas();
+            long start = System.nanoTime();
+            if (lastHitStart != 0) {
+                Log.d(FRAME_TAG, "hit frame interval ms=" + (start - lastHitStart) / 1e6);
+                lastHitStart = 0;
+            }
+            Canvas canvas = holder.lockHardwareCanvas();
             if (canvas != null) {
                 try {
                     synchronized (stateLock) {
                         if (!game.gameOver) {
+                            synchronized (touchLock) {
+                                if (touchPending) {
+                                    game.moveHeroTo(touchX / scale, touchY / scale);
+                                    touchPending = false;
+                                }
+                            }
+                            int hpBefore = game.heroAircraft.getHp();
                             game.step();
+                            if (traceHits && !game.gameOver && game.heroAircraft.getHp() < hpBefore) {
+                                lastHitStart = start;
+                            }
                             scroll = (scroll + 1) % field.height();
                         }
                         drawFrame(canvas);
@@ -99,7 +125,8 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
                 }
             }
             try {
-                Thread.sleep(40);
+                long remaining = FRAME_NANOS - (System.nanoTime() - start);
+                if (remaining > 0) TimeUnit.NANOSECONDS.sleep(remaining);
             } catch (InterruptedException stopped) {
                 return;
             }
@@ -107,6 +134,7 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     }
 
     private void drawFrame(Canvas canvas) {
+        canvas.drawColor(Color.BLACK);
         canvas.save();
         canvas.scale(scale, scale);
         canvas.save();
