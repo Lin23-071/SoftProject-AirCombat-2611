@@ -16,15 +16,13 @@ import java.util.TimerTask;
 
 public class HeroAircraft extends AbstractAircraft {
 
-    //new_0327:这里应该是新增了一个防止重复创建（单例模式）
-    private static HeroAircraft instance = null;
 
     private Timer powerUpTimer;
     private ShootStrategy normalStrategy;
 
-    //change_0327:单例模式修改public->private
-    private HeroAircraft(int locationX, int locationY, int speedX, int speedY, int hp) {
-        super(locationX, locationY, speedX, speedY, hp);
+    public HeroAircraft() {
+        super(GameBounds.WIDTH / 2, GameBounds.HEIGHT, 0, 0, 1000);
+        locationY -= Math.max(1, getHeight());
 
         this.normalStrategy = new StraightShoot(30);
         this.shootStrategy = normalStrategy;
@@ -75,18 +73,6 @@ public class HeroAircraft extends AbstractAircraft {
     public void forward() {
     }
 
-    public static HeroAircraft getInstance() {
-        if (instance == null) {
-            int[] size = edu.hitsz.basic.SpriteSize.get("HeroAircraft");
-            int heroHeight = size == null ? 0 : size[1];
-            instance = new HeroAircraft(
-                    GameBounds.WIDTH / 2,
-                    GameBounds.HEIGHT - heroHeight,
-                    0, 0, 1000
-            );
-        }
-        return instance;
-    }
 
     /**
      * 增加血量（不超过最大血量）
