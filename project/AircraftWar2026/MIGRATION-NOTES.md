@@ -26,11 +26,11 @@
 |-----------------|-----------------|----------|
 | `Main.WINDOW_WIDTH/HEIGHT` | `GameBounds.WIDTH/HEIGHT` | 静态常量 → 运行时由 `surfaceChanged` 设置 |
 | `BufferedImage` 取宽高 | `SpriteSize` 注册表 | 逻辑层不碰 `java.awt`；尺寸由 `ImageManager` 从 Bitmap 注册 |
-| `BaseGame extends JPanel` + `paint(Graphics)` | `GameCore.step()` + `MySurfaceView.draw()` | 逻辑与绘制彻底分离 |
-| `java.util.Timer` + `repaint()` | SurfaceView 绘制线程 40ms 一次 `step()` + `draw()` | 统一在一个线程，避免 Swing 定时器 |
+| `BaseGame extends JPanel` + `paint(Graphics)` | `GameCore.step()` + `MySurfaceView.drawFrame()` | 逻辑与绘制彻底分离 |
+| `java.util.Timer` + `repaint()` | SurfaceView 绘制线程 40ms 一次 `step()` + `drawFrame()` | 统一在一个线程，避免 Swing 定时器 |
 | `JOptionPane` 存档弹窗 | 暂无（实验四接本地存储） | |
 | `AudioManager` | 暂无（实验三接 MediaPlayer/SoundPool） | 道具里的播放调用已注释移除 |
-| `HeroController` 鼠标监听 | `MainActivity.onTouchEvent` → `moveHeroTo()` | DOWN/MOVE 都更新英雄机中心 |
+| `HeroController` 鼠标监听 | `MySurfaceView.onTouchEvent` → `GameCore.moveHeroTo()` | DOWN/MOVE 都更新英雄机中心 |
 
 ## `GameCore.step()` 流水线（逐项对齐原版 `BaseGame.action()`）
 
@@ -40,17 +40,11 @@ generateEnemy → generateBoss → shootAction → bulletsMoveAction
 → postProcessAction → checkResultAction → updateDifficultyProgression
 ```
 
-## 卷的接手清单（实验二验收前）
+## 实验二验证记录
 
-1. **实机验证**（课件四步每步都要「能跑」）：
-   - 装 APK，Logcat 无红错
-   - 背景铺满、英雄机/敌机/子弹图片正确显示、无 OOM
-   - 敌机持续生成与下落、子弹发射、40ms 节奏流畅
-   - 手指拖动跟手、命中敌机消失并计分、边界不跑飞
-2. **可优化点**（验收前酌情）：
-   - `ImageManager.scaledBackground()` 的大图缩放策略、横竖屏适配
-   - 帧率与碰撞手感、`GameCore` 难度参数按真机体验微调
-   - 界面观感（当前 `MainActivity` 直接承载 SurfaceView，无布局装饰）
+Medium Phone（Android 15，API 35）已安装并启动游戏。背景上下拼接滚动，分数显示在左上角。画面和触摸按同一比例换算，图片只在加载时解码。模拟器上将英雄机从底部中央拖至左侧后，飞机跟随移动。切到桌面再返回，游戏线程数依次为 1、0、1。
+
+运行 `:app:testDebugUnitTest` 可复查四个场景：无子弹时撞机、单颗子弹击中重叠敌机只加一次分、出界回收、英雄机边界限制。
 
 ## 暂未实现（按课件留到后续实验）
 
