@@ -1,95 +1,98 @@
 package edu.hitsz.aircraftwar2026;
-import android.content.Context;
+
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
+import android.graphics.Rect;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
 import androidx.annotation.NonNull;
 
-public class MySurfaceView extends SurfaceView implements
-        SurfaceHolder.Callback,Runnable {
-    int count = 0;
-    public float x = 50, y = 50;
-    int screenWidth = 480, screenHeight = 800;
-    boolean mbLoop = false; //控制绘画线程的标志位
-    private SurfaceHolder mSurfaceHolder;
-    private Canvas canvas;  //绘图的画布
-    private Paint mPaint;
-    public MySurfaceView(Context context) {
+/**
+ * 游戏画布（SurfaceView + 独立绘制线程）。
+ * 当前进度：课件四步迁移第 2 步——资源与图片加载。
+ * 画真实背景与英雄机；手指位置由 MainActivity.onTouchEvent 写入 x/y。
+ */
+public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
+
+    public float x = 200, y = 600;
+
+    private volatile boolean running = false;
+    private Thread drawThread;
+    private final SurfaceHolder holder;
+    private int screenWidth = 480, screenHeight = 800;
+    private Bitmap scaledBackground;
+
+    public MySurfaceView(android.content.Context context) {
         super(context);
-        mbLoop = true;
-        mPaint = new Paint();  //设置画笔
-        mSurfaceHolder = this.getHolder();
-        mSurfaceHolder.addCallback(this);
-        this.setFocusable(true);
+        holder = getHolder();
+        holder.addCallback(this);
+        setFocusable(true);
     }
-    public void draw(){
-        //通过SurfaceHolder对象的lockCanvans()方法，我们可以获取当前的Canvas绘图对象
-        canvas = mSurfaceHolder.lockCanvas();
-        if(mSurfaceHolder == null || canvas == null){
-            return;
+
+    private void draw() {
+        Canvas canvas = holder.lockCanvas();
+        if (canvas == null) return;
+        try {
+            // 背景：等比放大后居中裁切铺满
+            if (scaledBackground != null) {
+                int sw = scaledBackground.getWidth();
+                int sh = scaledBackground.getHeight();
+                int left = Math.max(0, (sw - screenWidth) / 2);
+                int top = Math.max(0, (sh - screenHeight) / 2);
+                Rect src = new Rect(left, top, left + screenWidth, top + screenHeight);
+                Rect dst = new Rect(0, 0, screenWidth, screenHeight);
+                canvas.drawBitmap(scaledBackground, src, dst, null);
+            }
+            // 英雄机：以手指位置为中心
+            Bitmap hero = ImageManager.hero;
+            if (hero != null) {
+                canvas.drawBitmap(hero, x - hero.getWidth() / 2f, y - hero.getHeight() / 2f, null);
+            }
+        } finally {
+            holder.unlockCanvasAndPost(canvas);
         }
-        if(count < 100){
-            count ++;
-        }else {
-            count = 0;
-        }
-        mPaint.setAntiAlias(true);
-        mPaint.setColor(Color.BLUE);
-        //绘制一个全屏大小的矩形
-        canvas.drawRect(0,0,screenWidth, screenHeight, mPaint);
-        switch (count % 4){
-            case 0:
-                mPaint.setColor(Color.BLUE);
-                break;
-            case 1:
-                mPaint.setColor(Color.GREEN);
-                break;
-            case 2:
-                mPaint.setColor(Color.RED);
-                break;
-            case 3:
-                mPaint.setColor(Color.YELLOW);
-                break;
-            default:
-                mPaint.setColor(Color.WHITE);
-        }
-        //绘制一个圆形
-        canvas.drawCircle(x,y,50,mPaint);
-        //通过unlockCanvasAndPost(mCanvas)方法对画布内容进行提交
-        mSurfaceHolder.unlockCanvasAndPost(canvas);
     }
+
     @Override
     public void run() {
-        //设置一个循环来绘制，通过标志位来控制开启绘制还是停止
-        while (mbLoop){
-            synchronized (mSurfaceHolder){
+        while (running) {
+            synchronized (holder) {
                 draw();
             }
             try {
-                Thread.sleep(200);
-            }catch (Exception e){}
+                Thread.sleep(16);
+            } catch (InterruptedException e) {
+                break;
+            }
         }
     }
 
-    //Surface首次创建成功时调用，创建绘图线程
     @Override
-    public void surfaceCreated(@NonNull SurfaceHolder holder) {
-        new Thread(this).start();
+    public void surfaceCreated(@NonNull SurfaceHolder h) {
+        ImageManager.load(getContext().getApplicationContext());
+        running = true;
+        drawThread = new Thread(this);
+        drawThread.start();
     }
 
-    //Surface尺寸或格式发生变化时调用，如屏幕旋转，更新画布宽高，重新计算绘图区域
     @Override
-    public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width, int height) {
+    public void surfaceChanged(@NonNull SurfaceHolder h, int format, int width, int height) {
         screenWidth = width;
         screenHeight = height;
+        scaledBackground = ImageManager.scaledBackground(width, height);
     }
 
-    //Surface被销毁前调用,停止绘图线程
     @Override
-    public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
-        mbLoop = false;
+    public void surfaceDestroyed(@NonNull SurfaceHolder h) {
+        running = false;
+        if (drawThread != null) {
+            try {
+                drawThread.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            drawThread = null;
+        }
     }
 }

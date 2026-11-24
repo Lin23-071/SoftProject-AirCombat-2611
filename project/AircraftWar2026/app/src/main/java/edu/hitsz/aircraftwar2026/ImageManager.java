@@ -3,20 +3,21 @@ package edu.hitsz.aircraftwar2026;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 图片资源管理（Windows ImageManager 的 Android 版骨架）。
+ * 图片资源管理（Windows ImageManager 的 Android 完整版）。
  *
- * 对应课件第 2 步「资源与图片加载」：把 ImageIO.read(new FileInputStream(...))
- * 换成 BitmapFactory.decodeResource(getResources(), R.drawable.xxx)。
+ * 对应关系：ImageIO.read(new FileInputStream("src/images/xxx.png"))
+ *        → BitmapFactory.decodeResource(context.getResources(), R.drawable.xxx)
  *
- * 待卷完成的改造（写在 AI 使用日志「我改了什么」）：
- *   1. 在 surfaceCreated 里调一次 ImageManager.load(context)，不要在 draw() 里反复解码。
- *   2. 大图（bg 约 400KB）可按屏幕尺寸缩放，见 04-实验2-知识梳理第 8 节「图片反复加载」坑。
- *   3. 用 get() 替换原版 ImageManager.get(obj)，或保留静态字段由逻辑层直接取。
+ * 设计要点（对应课件第 8 节坑位）：
+ *   - load() 只在 surfaceCreated 调一次，循环里只读缓存，不反复解码。
+ *   - 背景图用 scaledBackground() 按屏幕尺寸生成一次缩放副本，不占原图。
+ *   - 用 Application Context，不持有 Activity 引用，避免旋转屏幕内存泄漏。
  */
 public final class ImageManager {
 
@@ -36,27 +37,30 @@ public final class ImageManager {
     public static Bitmap propFreeze;
 
     private static final Map<String, Bitmap> CLASSNAME_IMAGE_MAP = new HashMap<>();
+    private static boolean loaded = false;
 
     private ImageManager() {}
 
-    /** 在 SurfaceView.surfaceCreated 里调用一次，之后 draw() 只读缓存。 */
+    /** 在 SurfaceView.surfaceCreated 里调用一次；重复调用安全（幂等）。 */
     public static void load(Context context) {
-        background      = decode(context, R.drawable.bg);
-        hero            = decode(context, R.drawable.hero);
-        heroBullet      = decode(context, R.drawable.bullet_hero);
-        enemyBullet     = decode(context, R.drawable.bullet_enemy);
-        mobEnemy        = decode(context, R.drawable.mob);
-        eliteEnemy      = decode(context, R.drawable.elite);
-        elitePlusEnemy  = decode(context, R.drawable.elite_plus);
-        eliteProEnemy   = decode(context, R.drawable.elite_pro);
-        bossEnemy       = decode(context, R.drawable.boss);
-        propBlood       = decode(context, R.drawable.prop_blood);
-        propBomb        = decode(context, R.drawable.prop_bomb);
-        propBullet      = decode(context, R.drawable.prop_bullet);
-        propBulletPlus  = decode(context, R.drawable.prop_bullet_plus);
-        propFreeze      = decode(context, R.drawable.prop_freeze);
+        if (loaded) return;
+        Context app = context.getApplicationContext();
 
-        // 原版用类名做索引；迁移逻辑层后按实际包名补全映射。
+        background      = decode(app, R.drawable.bg);
+        hero            = decode(app, R.drawable.hero);
+        heroBullet      = decode(app, R.drawable.bullet_hero);
+        enemyBullet     = decode(app, R.drawable.bullet_enemy);
+        mobEnemy        = decode(app, R.drawable.mob);
+        eliteEnemy      = decode(app, R.drawable.elite);
+        elitePlusEnemy  = decode(app, R.drawable.elite_plus);
+        eliteProEnemy   = decode(app, R.drawable.elite_pro);
+        bossEnemy       = decode(app, R.drawable.boss);
+        propBlood       = decode(app, R.drawable.prop_blood);
+        propBomb        = decode(app, R.drawable.prop_bomb);
+        propBullet      = decode(app, R.drawable.prop_bullet);
+        propBulletPlus  = decode(app, R.drawable.prop_bullet_plus);
+        propFreeze      = decode(app, R.drawable.prop_freeze);
+
         CLASSNAME_IMAGE_MAP.put("HeroAircraft", hero);
         CLASSNAME_IMAGE_MAP.put("MobEnemy", mobEnemy);
         CLASSNAME_IMAGE_MAP.put("HeroBullet", heroBullet);
@@ -70,10 +74,31 @@ public final class ImageManager {
         CLASSNAME_IMAGE_MAP.put("FireProp", propBullet);
         CLASSNAME_IMAGE_MAP.put("SuperFireProp", propBulletPlus);
         CLASSNAME_IMAGE_MAP.put("FreezeProp", propFreeze);
+
+        loaded = true;
+    }
+
+    /**
+     * 生成铺满屏幕的背景副本（等比放大到覆盖，居中裁切由 draw 的 src/dst rect 完成）。
+     * 在 surfaceChanged 拿到真实宽高后调用一次，不要放进 draw 循环。
+     */
+    public static Bitmap scaledBackground(int targetWidth, int targetHeight) {
+        if (background == null || targetWidth <= 0 || targetHeight <= 0) return null;
+        int w = background.getWidth();
+        int h = background.getHeight();
+        float scale = Math.max((float) targetWidth / w, (float) targetHeight / h);
+        Matrix m = new Matrix();
+        m.setScale(scale, scale);
+        return Bitmap.createBitmap(background, 0, 0, w, h, m, true);
     }
 
     private static Bitmap decode(Context context, int resId) {
         return BitmapFactory.decodeResource(context.getResources(), resId);
+    }
+
+    /** 对应原版 ImageManager.get(obj)：按类名取图；迁移逻辑层后也可直接取静态字段。 */
+    public static Bitmap get(Object obj) {
+        return obj == null ? null : CLASSNAME_IMAGE_MAP.get(obj.getClass().getSimpleName());
     }
 
     public static Bitmap get(String className) {

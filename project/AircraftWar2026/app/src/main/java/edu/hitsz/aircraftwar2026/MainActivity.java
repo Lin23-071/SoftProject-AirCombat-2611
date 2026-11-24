@@ -1,44 +1,35 @@
 package edu.hitsz.aircraftwar2026;
 
 import android.os.Bundle;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 
-import androidx.activity.EdgeToEdge;
-import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
+/**
+ * 入口 Activity：承载游戏 SurfaceView，并把触摸事件转成英雄机坐标。
+ * 当前仅 ACTION_DOWN / ACTION_MOVE 更新位置；难度选择页留待实验三。
+ */
 public class MainActivity extends AppCompatActivity {
 
-    private MySurfaceView mMySurfaceView;
-    private OnBackPressedCallback mBackPressedCallback;
+    private MySurfaceView gameView;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        mMySurfaceView = new MySurfaceView(this);
-        setContentView(mMySurfaceView);
-
-        //注册返回键回调
-        mBackPressedCallback = new OnBackPressedCallback(true) { // true = 初始启用回调
-            @Override
-            public void handleOnBackPressed() {
-                //关闭当前Activity
-                finish();
-            }
-        };
-        //将回调注册到 Activity 的返回键分发器
-        getOnBackPressedDispatcher().addCallback(this, mBackPressedCallback);
+        gameView = new MySurfaceView(this);
+        setContentView(gameView);
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            mMySurfaceView.x = event.getX();
-            mMySurfaceView.y = event.getY();
+        switch (event.getAction()) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_MOVE:
+                gameView.x = event.getX();
+                gameView.y = event.getY();
+                return true;
+            default:
+                return super.onTouchEvent(event);
         }
-        return  true;
     }
 }
