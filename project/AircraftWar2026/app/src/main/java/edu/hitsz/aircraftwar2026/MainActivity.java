@@ -25,8 +25,7 @@ public class MainActivity extends AppCompatActivity {
         switch (event.getAction()) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_MOVE:
-                gameView.x = event.getX();
-                gameView.y = event.getY();
+                gameView.moveHeroTo(event.getX(), event.getY());
                 return true;
             default:
                 return super.onTouchEvent(event);

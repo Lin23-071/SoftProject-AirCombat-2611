@@ -8,20 +8,24 @@ import android.view.SurfaceView;
 
 import androidx.annotation.NonNull;
 
+import edu.hitsz.aircraft.AbstractAircraft;
+import edu.hitsz.application.GameCore;
+import edu.hitsz.basic.AbstractFlyingObject;
+import edu.hitsz.basic.GameBounds;
+import edu.hitsz.bullet.BaseBullet;
+
 /**
- * 游戏画布（SurfaceView + 独立绘制线程）。
- * 当前进度：课件四步迁移第 2 步——资源与图片加载。
- * 画真实背景与英雄机；手指位置由 MainActivity.onTouchEvent 写入 x/y。
+ * 游戏画布：SurfaceView + 独立绘制线程。
+ * 四步迁移第 4 步——GameCore 驱动逻辑，这里只负责「画」和「收触屏」。
  */
 public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
-
-    public float x = 200, y = 600;
 
     private volatile boolean running = false;
     private Thread drawThread;
     private final SurfaceHolder holder;
     private int screenWidth = 480, screenHeight = 800;
     private Bitmap scaledBackground;
+    private GameCore game;
 
     public MySurfaceView(android.content.Context context) {
         super(context);
@@ -30,27 +34,48 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
         setFocusable(true);
     }
 
+    /** 手指位置由 MainActivity.onTouchEvent 调用，更新英雄机中心坐标。 */
+    public void moveHeroTo(float x, float y) {
+        if (game != null) game.heroAircraft.setLocation(x, y);
+    }
+
     private void draw() {
         Canvas canvas = holder.lockCanvas();
         if (canvas == null) return;
         try {
-            // 背景：等比放大后居中裁切铺满
             if (scaledBackground != null) {
                 int sw = scaledBackground.getWidth();
                 int sh = scaledBackground.getHeight();
                 int left = Math.max(0, (sw - screenWidth) / 2);
                 int top = Math.max(0, (sh - screenHeight) / 2);
-                Rect src = new Rect(left, top, left + screenWidth, top + screenHeight);
-                Rect dst = new Rect(0, 0, screenWidth, screenHeight);
-                canvas.drawBitmap(scaledBackground, src, dst, null);
+                canvas.drawBitmap(scaledBackground,
+                        new Rect(left, top, left + screenWidth, top + screenHeight),
+                        new Rect(0, 0, screenWidth, screenHeight), null);
             }
-            // 英雄机：以手指位置为中心
-            Bitmap hero = ImageManager.hero;
-            if (hero != null) {
-                canvas.drawBitmap(hero, x - hero.getWidth() / 2f, y - hero.getHeight() / 2f, null);
+            if (game != null) {
+                drawObjects(canvas, game.enemyBullets);
+                drawObjects(canvas, game.heroBullets);
+                drawObjects(canvas, game.props);
+                drawObjects(canvas, game.enemyAircrafts);
+                drawCentered(canvas, ImageManager.hero,
+                        game.heroAircraft.getLocationX(), game.heroAircraft.getLocationY());
             }
         } finally {
             holder.unlockCanvasAndPost(canvas);
+        }
+    }
+
+    private void drawObjects(Canvas canvas, Iterable<? extends AbstractFlyingObject> objects) {
+        for (AbstractFlyingObject o : objects) {
+            if (o.notValid()) continue;
+            Bitmap bmp = ImageManager.get(o);
+            if (bmp != null) drawCentered(canvas, bmp, o.getLocationX(), o.getLocationY());
+        }
+    }
+
+    private void drawCentered(Canvas canvas, Bitmap bmp, int x, int y) {
+        if (bmp != null) {
+            canvas.drawBitmap(bmp, x - bmp.getWidth() / 2f, y - bmp.getHeight() / 2f, null);
         }
     }
 
@@ -58,10 +83,11 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     public void run() {
         while (running) {
             synchronized (holder) {
+                if (game != null && !game.gameOver) game.step();
                 draw();
             }
             try {
-                Thread.sleep(16);
+                Thread.sleep(40);
             } catch (InterruptedException e) {
                 break;
             }
@@ -71,6 +97,8 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     @Override
     public void surfaceCreated(@NonNull SurfaceHolder h) {
         ImageManager.load(getContext().getApplicationContext());
+        GameBounds.set(screenWidth, screenHeight);
+        game = new GameCore("normal");
         running = true;
         drawThread = new Thread(this);
         drawThread.start();
@@ -80,6 +108,7 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     public void surfaceChanged(@NonNull SurfaceHolder h, int format, int width, int height) {
         screenWidth = width;
         screenHeight = height;
+        GameBounds.set(width, height);
         scaledBackground = ImageManager.scaledBackground(width, height);
     }
 

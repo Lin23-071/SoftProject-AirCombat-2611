@@ -75,6 +75,16 @@ public final class ImageManager {
         CLASSNAME_IMAGE_MAP.put("SuperFireProp", propBulletPlus);
         CLASSNAME_IMAGE_MAP.put("FreezeProp", propFreeze);
 
+        // 把图片真实尺寸注册给纯 Java 逻辑层，供碰撞判定使用
+        edu.hitsz.basic.SpriteSize.put("HeroAircraft", hero.getWidth(), hero.getHeight());
+        edu.hitsz.basic.SpriteSize.put("MobEnemy", mobEnemy.getWidth(), mobEnemy.getHeight());
+        edu.hitsz.basic.SpriteSize.put("EliteEnemy", eliteEnemy.getWidth(), eliteEnemy.getHeight());
+        edu.hitsz.basic.SpriteSize.put("ElitePlusEnemy", elitePlusEnemy.getWidth(), elitePlusEnemy.getHeight());
+        edu.hitsz.basic.SpriteSize.put("EliteProEnemy", eliteProEnemy.getWidth(), eliteProEnemy.getHeight());
+        edu.hitsz.basic.SpriteSize.put("BossEnemy", bossEnemy.getWidth(), bossEnemy.getHeight());
+        edu.hitsz.basic.SpriteSize.put("HeroBullet", heroBullet.getWidth(), heroBullet.getHeight());
+        edu.hitsz.basic.SpriteSize.put("EnemyBullet", enemyBullet.getWidth(), enemyBullet.getHeight());
+
         loaded = true;
     }
 
