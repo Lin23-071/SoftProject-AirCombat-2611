@@ -15,3 +15,12 @@ notes/_shot_*.png
 
 # PDF 提取/示例解包的临时目录（含大量构建中间物，不提交）
 _tmp/
+
+# Android / Gradle（project/ 下模板自带 .gitignore 也覆盖了一份，根级再兜一层）
+*.iml
+.gradle/
+local.properties
+/captures/
+.externalNativeBuild/
+.cxx/
+project/**/build/
