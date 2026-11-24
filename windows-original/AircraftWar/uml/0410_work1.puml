@@ -1,0 +1,90 @@
+@startuml
+' 策略模式 - 飞机大战弹道系统
+
+' ========== 策略接口 ==========
+interface ShootStrategy {
+    + shoot(locationX: int, locationY: int): List<BaseBullet>
+}
+
+' ========== 具体策略类 ==========
+class StraightShoot {
+    - power: int
+    - isHero: boolean
+    + StraightShoot(power: int, isHero: boolean)
+    + shoot(x: int, y: int): List<BaseBullet>
+}
+
+class DoubleStraightShoot {
+    - power: int
+    + DoubleStraightShoot(power: int)
+    + shoot(x: int, y: int): List<BaseBullet>
+}
+
+class ScatterShoot {
+    - power: int
+    - isHero: boolean
+    + ScatterShoot(power: int, isHero: boolean)
+    + shoot(x: int, y: int): List<BaseBullet>
+}
+
+class RingShoot {
+    - power: int
+    - bulletCount: int
+    - isHero: boolean
+    + RingShoot(power: int, bulletCount: int, isHero: boolean)
+    + shoot(x: int, y: int): List<BaseBullet>
+}
+
+' ========== 上下文类 ==========
+abstract class AbstractAircraft {
+    # shootStrategy: ShootStrategy
+    # shootCycle: int
+    # shootCounter: int
+    + setShootStrategy(strategy: ShootStrategy): void
+    + setShootCycle(cycle: int): void
+    + shoot(): List<BaseBullet>
+}
+
+class HeroAircraft {
+    - instance: HeroAircraft
+    + getInstance(): HeroAircraft
+    + switchStrategy(strategy: ShootStrategy): void
+    + shoot(): List<BaseBullet>
+}
+
+class EliteEnemy {
+    + EliteEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + shoot(): List<BaseBullet>
+}
+
+class ElitePlusEnemy {
+    + ElitePlusEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + shoot(): List<BaseBullet>
+}
+
+class EliteProEnemy {
+    + EliteProEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + shoot(): List<BaseBullet>
+}
+
+class BossEnemy {
+    + BossEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + shoot(): List<BaseBullet>
+}
+
+' ========== 继承关系 ==========
+ShootStrategy <|.. StraightShoot
+ShootStrategy <|.. DoubleStraightShoot
+ShootStrategy <|.. ScatterShoot
+ShootStrategy <|.. RingShoot
+
+AbstractAircraft <|-- HeroAircraft
+AbstractAircraft <|-- EliteEnemy
+AbstractAircraft <|-- ElitePlusEnemy
+AbstractAircraft <|-- EliteProEnemy
+AbstractAircraft <|-- BossEnemy
+
+' ========== 关联关系 ==========
+AbstractAircraft --> ShootStrategy
+
+@enduml

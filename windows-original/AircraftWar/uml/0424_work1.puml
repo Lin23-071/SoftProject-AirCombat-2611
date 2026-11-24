@@ -1,0 +1,51 @@
+@startuml
+' DAO模式 - 得分排行榜（飞机大战实际实现）
+
+' 数值对象 VO
+class PlayerScore {
+    - playerName: String
+    - score: int
+    - date: String
+    + PlayerScore(playerName: String, score: int, date: String)
+    + getPlayerName(): String
+    + getScore(): int
+    + getDate(): String
+    + toString(): String
+}
+
+' DAO 接口
+interface ScoreDao {
+    + addScore(score: PlayerScore, difficulty: String): void
+    + getAllScores(difficulty: String): List<PlayerScore>
+    + deleteScore(index: int, difficulty: String): void
+}
+
+' DAO 实现类
+class ScoreDaoImpl {
+    - DATA_DIR: String
+    + ScoreDaoImpl()
+    + addScore(score: PlayerScore, difficulty: String): void
+    + getAllScores(difficulty: String): List<PlayerScore>
+    + deleteScore(index: int, difficulty: String): void
+    - getFilePath(difficulty: String): String
+    - loadFromFile(filePath: String): List<PlayerScore>
+    - saveToFile(scores: List<PlayerScore>, filePath: String): void
+}
+
+' 游戏类（使用 DAO）
+class Game {
+    - scoreDao: ScoreDao
+    - currentDifficulty: String
+    - score: int
+    + Game()
+    - saveScoreAndShowRanking(): void
+    - getDifficultyName(difficulty: String): String
+    - checkResultAction(): void
+}
+
+' 关系
+ScoreDao <|.. ScoreDaoImpl
+Game --> ScoreDao
+ScoreDaoImpl ..> PlayerScore : 使用
+
+@enduml

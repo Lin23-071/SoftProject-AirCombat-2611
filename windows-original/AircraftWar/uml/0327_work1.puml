@@ -1,0 +1,203 @@
+@startuml
+' 实验一：飞机大战核心实体类继承关系图（new v2.0
+
+'1. 顶层抽象类
+abstract class AbstractFlyingObject {
+    # locationX: int
+    # locationY: int
+    # speedX: int
+    # speedY: int
+    # image: BufferedImage
+    # width: int
+    # height: int
+    # isValid: boolean
+    --
+    + AbstractFlyingObject(int locationX, int locationY, int speedX, int speedY)
+    + {abstract} forward(): void
+    + crash(AbstractFlyingObject flyingObject): boolean
+    + setLocation(double locationX, double locationY): void
+    + getLocationX(): int
+    + getLocationY(): int
+    + getSpeedY(): int
+    + getImage(): BufferedImage
+    + getWidth(): int
+    + getHeight(): int
+    + notValid(): boolean
+    + vanish(): void
+}
+
+' 2. 飞机抽象父类
+abstract class AbstractAircraft {
+    # maxHp: int
+    # hp: int
+    --
+    + AbstractAircraft(int locationX, int locationY, int speedX, int speedY, int hp)
+    + decreaseHp(int decrease): void
+    + getHp(): int
+    + {abstract} shoot(): List<BaseBullet>
+}
+
+'  3. 英雄机（懒汉式单例）
+class HeroAircraft {
+    - {static} instance: HeroAircraft
+    - shootNum: int
+    - power: int
+    - direction: int
+    --
+    - HeroAircraft(int locationX, int locationY, int speedX, int speedY, int hp)
+    --
+    + {static} getInstance(): HeroAircraft
+    + forward(): void
+    + shoot(): List<HeroBullet>
+    + increaseHp(int increase): void
+}
+
+'  4. 敌机抽象父类（新增，提取敌机共性）
+abstract class AbstractEnemy {
+    # score: int
+    --
+    + AbstractEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score)
+    + getScore(): int
+    + {abstract} dropProp(): void
+}
+
+'  5. 具体敌机（5种）
+class MobEnemy {
+    --
+    + MobEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score)
+    + forward(): void
+    + shoot(): List<EnemyBullet>
+    + dropProp(): void
+}
+
+class EliteEnemy {
+    --
+    + EliteEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score)
+    + forward(): void
+    + shoot(): List<EnemyBullet>
+    + dropProp(): void
+}
+
+class ElitePlusEnemy {
+    --
+    + ElitePlusEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score)
+    + forward(): void
+    + shoot(): List<EnemyBullet>
+    + dropProp(): void
+}
+
+class AceEnemy {
+    --
+    + AceEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score)
+    + forward(): void
+    + shoot(): List<EnemyBullet>
+    + dropProp(): void
+}
+
+class BossEnemy {
+    --
+    + BossEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score)
+    + forward(): void
+    + shoot(): List<EnemyBullet>
+    + dropProp(): void
+}
+
+'  6. 子弹体系
+abstract class BaseBullet {
+    - power: int
+    --
+    + BaseBullet(int locationX, int locationY, int speedX, int speedY, int power)
+    + forward(): void
+    + getPower(): int
+}
+
+class HeroBullet {
+    --
+    + HeroBullet(int locationX, int locationY, int speedX, int speedY, int power)
+}
+
+class EnemyBullet {
+    --
+    + EnemyBullet(int locationX, int locationY, int speedX, int speedY, int power)
+}
+
+'  7. 道具体系
+abstract class BaseProp {
+    # locationX: int
+    # locationY: int
+    # speedY: int
+    --
+    + BaseProp(int locationX, int locationY, int speedY)
+    + forward(): void
+    + {abstract} effect(HeroAircraft hero): void
+}
+
+class BloodProp {
+    --
+    + BloodProp(int locationX, int locationY, int speedY)
+    + effect(HeroAircraft hero): void
+}
+
+class FireProp {
+    --
+    + FireProp(int locationX, int locationY, int speedY)
+    + effect(HeroAircraft hero): void
+}
+
+class SuperFireProp {
+    --
+    + SuperFireProp(int locationX, int locationY, int speedY)
+    + effect(HeroAircraft hero): void
+}
+
+class BombProp {
+    --
+    + BombProp(int locationX, int locationY, int speedY)
+    + effect(HeroAircraft hero): void
+}
+
+class FreezeProp {
+    --
+    + FreezeProp(int locationX, int locationY, int speedY)
+    + effect(HeroAircraft hero): void
+}
+
+' 8. 建立继承关系
+
+' 飞行物顶层继承
+AbstractFlyingObject <|-- AbstractAircraft
+AbstractFlyingObject <|-- BaseBullet
+AbstractFlyingObject <|-- BaseProp
+
+' 飞机继承关系
+AbstractAircraft <|-- HeroAircraft
+AbstractAircraft <|-- AbstractEnemy
+
+' 敌机继承关系（新增层次）
+AbstractEnemy <|-- MobEnemy
+AbstractEnemy <|-- EliteEnemy
+AbstractEnemy <|-- ElitePlusEnemy
+AbstractEnemy <|-- AceEnemy
+AbstractEnemy <|-- BossEnemy
+
+' 子弹继承关系
+BaseBullet <|-- HeroBullet
+BaseBullet <|-- EnemyBullet
+
+' 道具继承关系
+BaseProp <|-- BloodProp
+BaseProp <|-- FireProp
+BaseProp <|-- SuperFireProp
+BaseProp <|-- BombProp
+BaseProp <|-- FreezeProp
+
+' ==================== 9. 注释说明 ====================
+note right of HeroAircraft : <<Singleton>>\n懒汉式实现\n第一次调用 getInstance() 时创建
+note right of AbstractEnemy : 敌机抽象父类\n提取敌机共性：\n得分值、道具掉落
+note bottom of BossEnemy : 特殊移动方式\n悬浮左右移动
+note right of ElitePlusEnemy : 向下 + 左右移动
+note right of AceEnemy : 向下 + 左右移动
+note right of BombProp : 炸弹道具\n效果：清除敌机\n（观察者模式后续实现）
+note right of FreezeProp : 冰冻道具\n效果：冻结敌机
+
+@enduml

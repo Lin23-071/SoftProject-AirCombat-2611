@@ -1,0 +1,87 @@
+@startuml
+
+' 观察者接口
+interface EnemyObserver {
+    + onBomb(): void
+    + onFreeze(): void
+}
+
+' 具体观察者（敌机）
+abstract class AbstractEnemy {
+    - frozen: boolean
+    - frozenRemainingFrames: int
+    - freezeDuration: int
+    - speedReduced: boolean
+    + onBomb(): void
+    + onFreeze(): void
+    + isFrozen(): boolean
+    + forward(): void
+    + shoot(): List<BaseBullet>
+    # setFreezeDuration(duration: int): void
+}
+
+class MobEnemy {
+    + onBomb(): void
+    + onFreeze(): void
+}
+
+class EliteEnemy {
+    + onBomb(): void
+    + onFreeze(): void
+}
+
+class ElitePlusEnemy {
+    + onBomb(): void
+    + onFreeze(): void
+}
+
+class EliteProEnemy {
+    + onBomb(): void
+    + onFreeze(): void
+}
+
+class BossEnemy {
+    + onBomb(): void
+    + onFreeze(): void
+}
+
+' 被观察者接口
+interface PropSubject {
+    + addObserver(observer: EnemyObserver): void
+    + removeObserver(observer: EnemyObserver): void
+    + activateEffect(): void
+}
+
+' 具体被观察者（道具）
+class BombProp {
+    - observers: List<EnemyObserver>
+    + addObserver(observer: EnemyObserver): void
+    + removeObserver(observer: EnemyObserver): void
+    + activateEffect(): void
+    + effect(hero: HeroAircraft): void
+}
+
+class FreezeProp {
+    - observers: List<EnemyObserver>
+    + addObserver(observer: EnemyObserver): void
+    + removeObserver(observer: EnemyObserver): void
+    + activateEffect(): void
+    + effect(hero: HeroAircraft): void
+}
+
+' 继承关系
+EnemyObserver <|.. AbstractEnemy
+AbstractEnemy <|-- MobEnemy
+AbstractEnemy <|-- EliteEnemy
+AbstractEnemy <|-- ElitePlusEnemy
+AbstractEnemy <|-- EliteProEnemy
+AbstractEnemy <|-- BossEnemy
+
+' 实现关系（接口）
+PropSubject <|.. BombProp
+PropSubject <|.. FreezeProp
+
+' 关联关系
+PropSubject --> EnemyObserver : 通知
+
+@enduml

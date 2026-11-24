@@ -1,0 +1,100 @@
+@startuml
+' 工厂方法模式 - 敌机创建（基于实际代码，参数统一）
+
+' 产品抽象类
+abstract class AbstractEnemy {
+    - locationX: int
+    - locationY: int
+    - speedX: int
+    - speedY: int
+    - hp: int
+    - score: int
+    + AbstractEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + {abstract} forward(): void
+    + {abstract} shoot(): List<BaseBullet>
+    + {abstract} dropProp(): void
+}
+
+' 具体产品类（所有构造方法参数一致）
+class MobEnemy {
+    + MobEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + forward(): void
+    + shoot(): List<BaseBullet>
+    + dropProp(): void
+}
+
+class EliteEnemy {
+    + EliteEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + forward(): void
+    + shoot(): List<BaseBullet>
+    + dropProp(): void
+}
+
+class ElitePlusEnemy {
+    + ElitePlusEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + forward(): void
+    + shoot(): List<BaseBullet>
+    + dropProp(): void
+}
+
+class EliteProEnemy {
+    + EliteProEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + forward(): void
+    + shoot(): List<BaseBullet>
+    + dropProp(): void
+}
+
+class BossEnemy {
+    + BossEnemy(x: int, y: int, vx: int, vy: int, hp: int, score: int)
+    + forward(): void
+    + shoot(): List<BaseBullet>
+    + dropProp(): void
+}
+
+' 工厂接口
+interface EnemyFactory {
+    + {abstract} createEnemy(x: int, y: int): AbstractEnemy
+}
+
+' 具体工厂类（每个工厂内部固定各敌机的特殊参数）
+class MobEnemyFactory {
+    + createEnemy(x: int, y: int): AbstractEnemy
+}
+
+class EliteEnemyFactory {
+    + createEnemy(x: int, y: int): AbstractEnemy
+}
+
+class ElitePlusEnemyFactory {
+    + createEnemy(x: int, y: int): AbstractEnemy
+}
+
+class EliteProEnemyFactory {
+    + createEnemy(x: int, y: int): AbstractEnemy
+}
+
+class BossEnemyFactory {
+    + createEnemy(x: int, y: int): AbstractEnemy
+}
+
+' 继承关系
+AbstractEnemy <|-- MobEnemy
+AbstractEnemy <|-- EliteEnemy
+AbstractEnemy <|-- ElitePlusEnemy
+AbstractEnemy <|-- EliteProEnemy
+AbstractEnemy <|-- BossEnemy
+
+EnemyFactory <|-- MobEnemyFactory
+EnemyFactory <|-- EliteEnemyFactory
+EnemyFactory <|-- ElitePlusEnemyFactory
+EnemyFactory <|-- EliteProEnemyFactory
+EnemyFactory <|-- BossEnemyFactory
+
+' 依赖关系
+MobEnemyFactory ..> MobEnemy : <<create>>
+EliteEnemyFactory ..> EliteEnemy : <<create>>
+ElitePlusEnemyFactory ..> ElitePlusEnemy : <<create>>
+EliteProEnemyFactory ..> EliteProEnemy : <<create>>
+BossEnemyFactory ..> BossEnemy : <<create>>
+
+@enduml

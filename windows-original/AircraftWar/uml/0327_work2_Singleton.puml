@@ -1,0 +1,22 @@
+@startuml
+' 实验一：英雄机单例模式结构图（饿汉式）
+
+class HeroAircraft {
+    - {static} instance: HeroAircraft
+    - shootNum: int
+    - power: int
+    - direction: int
+    --
+    - HeroAircraft(int locationX, int locationY, int speedX, int speedY, int hp)
+    --
+    + {static} getInstance(): HeroAircraft
+    + forward(): void
+    + shoot(): List<HeroBullet>
+    + decreaseHp(int decrease): void
+    + increaseHp(int increase): void
+    + getHp(): int
+}
+
+note right of HeroAircraft : <<Singleton>>\n懒汉式实现\n第一次调用 getInstance() 时创建
+
+@enduml

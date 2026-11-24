@@ -1,0 +1,69 @@
+@startuml
+' 简单工厂模式 - 道具创建（基于实际代码）
+
+' 导入英雄机类（用于 effect 参数）
+' 注意：需要先定义 HeroAircraft 或注明依赖
+
+class HeroAircraft {
+    + getInstance(): HeroAircraft
+    + increaseHp(): void
+    + increaseFire(): void
+    + increaseSuperFire(): void
+}
+
+' 产品抽象类
+abstract class BaseProp {
+    - locationX: int
+    - locationY: int
+    - speedX: int
+    - speedY: int
+    + BaseProp(locationX: int, locationY: int, speedX: int, speedY: int)
+    + {abstract} effect(hero: HeroAircraft): void
+    + move(): void
+}
+
+' 具体产品类
+class BloodProp {
+    + BloodProp(locationX: int, locationY: int, speedX: int, speedY: int)
+    + effect(hero: HeroAircraft): void
+}
+
+class FireProp {
+    + FireProp(locationX: int, locationY: int, speedX: int, speedY: int)
+    + effect(hero: HeroAircraft): void
+}
+
+class SuperFireProp {
+    + SuperFireProp(locationX: int, locationY: int, speedX: int, speedY: int)
+    + effect(hero: HeroAircraft): void
+}
+
+class BombProp {
+    + BombProp(locationX: int, locationY: int, speedX: int, speedY: int)
+    + effect(hero: HeroAircraft): void
+}
+
+class FreezeProp {
+    + FreezeProp(locationX: int, locationY: int, speedX: int, speedY: int)
+    + effect(hero: HeroAircraft): void
+}
+
+' 工厂类
+class PropFactory {
+    + {static} createProp(type: String, locationX: int, locationY: int): BaseProp
+}
+
+' 继承关系
+BaseProp <|-- BloodProp
+BaseProp <|-- FireProp
+BaseProp <|-- SuperFireProp
+BaseProp <|-- BombProp
+BaseProp <|-- FreezeProp
+
+' 依赖关系（道具依赖英雄机）
+BaseProp ..> HeroAircraft : effect参数
+
+' 工厂依赖产品接口
+PropFactory ..> BaseProp : <<create>>
+
+@enduml

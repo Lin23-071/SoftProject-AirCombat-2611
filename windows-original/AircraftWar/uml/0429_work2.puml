@@ -1,0 +1,44 @@
+@startuml
+' 抽象模板类
+abstract class BaseGame {
+    # difficulty: String
+    # enemyMaxNumber: int
+    # enemySpawnCycle: double
+    # bossScoreThreshold: int
+    + {final} action(): void
+    + {abstract} initDifficultyParams(): void
+    + {abstract} generateEnemy(): void
+    + {abstract} generateBoss(): void
+    + {hook} updateDifficultyProgression(): void
+    # shootAction(): void
+    # crashCheckAction(): void
+    # postProcessAction(): void
+}
+
+' 具体子类
+class EasyGame {
+    + initDifficultyParams(): void
+    + generateEnemy(): void
+    + generateBoss(): void
+}
+
+class NormalGame {
+    + initDifficultyParams(): void
+    + generateEnemy(): void
+    + generateBoss(): void
+    + updateDifficultyProgression(): void
+}
+
+class HardGame {
+    + initDifficultyParams(): void
+    + generateEnemy(): void
+    + generateBoss(): void
+    + updateDifficultyProgression(): void
+}
+
+' 继承关系
+BaseGame <|-- EasyGame
+BaseGame <|-- NormalGame
+BaseGame <|-- HardGame
+
+@enduml
