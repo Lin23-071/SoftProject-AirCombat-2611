@@ -5,7 +5,7 @@ import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.basic.SpriteSize;
 
-import java.util.LinkedList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -45,12 +45,12 @@ public abstract class AbstractAircraft extends AbstractFlyingObject {
 
         shootCounter++;
         if (shootCounter < shootCycle) {
-            return new LinkedList<>();
+            return Collections.emptyList();
         }
         shootCounter = 0;
 
         if (shootStrategy == null) {
-            return new LinkedList<>();
+            return Collections.emptyList();
         }
         return shootStrategy.shoot(this.getLocationX(), this.getLocationY());
     }

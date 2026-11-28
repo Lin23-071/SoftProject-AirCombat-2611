@@ -44,7 +44,7 @@ public class GameCore {
     public GameCore(String difficulty) {
         this.difficulty = difficulty;
         initDifficultyParams();
-        this.heroAircraft = HeroAircraft.getInstance();
+        this.heroAircraft = new HeroAircraft();
     }
 
     private void initDifficultyParams() {
@@ -148,13 +148,26 @@ public class GameCore {
                     if (enemy.notValid() && enemy instanceof AbstractEnemy) {
                         score += ((AbstractEnemy) enemy).getScore();
                     }
-                }
-                if (enemy.crash(heroAircraft) || heroAircraft.crash(enemy)) {
-                    enemy.vanish();
-                    heroAircraft.decreaseHp(Integer.MAX_VALUE);
+                    break;
                 }
             }
         }
+        for (AbstractAircraft enemy : enemyAircrafts) {
+            if (!enemy.notValid() && enemy.crash(heroAircraft)) {
+                enemy.vanish();
+                heroAircraft.decreaseHp(Integer.MAX_VALUE);
+                break;
+            }
+        }
+    }
+
+    public void moveHeroTo(float x, float y) {
+        if (gameOver) return;
+        int halfWidth = (heroAircraft.getWidth() + 1) / 2;
+        int halfHeight = (heroAircraft.getHeight() + 1) / 2;
+        heroAircraft.setLocation(
+                Math.max(halfWidth, Math.min(x, GameBounds.WIDTH - halfWidth)),
+                Math.max(halfHeight, Math.min(y, GameBounds.HEIGHT - halfHeight)));
     }
 
     private void postProcessAction() {
