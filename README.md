@@ -8,7 +8,11 @@
 
 ```text
 软件构造2026/
-├── 实验1.pdf            # 课程原始材料（事实源之一，只读）
+├── 原始素材/            # 课程原始材料（只读，按实验分目录；清单见笔记站「原始素材索引」）
+│   ├── 实验一/          # 实验1.pdf / 实验1-旧版.pdf
+│   ├── 实验二/          # 实验2.pdf / SurfaceViewDemo.zip
+│   ├── 实验三/          # 实验3.pdf / 实验3-旧版.pdf / Actvity_SoundPool*.zip / HandlerDemo*.zip,rar
+│   └── 实验四/          # 实验4.pdf / SQLiteDemo.zip
 ├── notes/               # 笔记站（本仓库的核心）
 │   ├── md/              # ★ 笔记事实源，所有内容写这里
 │   ├── assets/          # 站点样式壳（shell.html / site.css / app.js）
@@ -39,5 +43,5 @@ node notes/build.mjs
 ## 协作流程
 
 1. 改动前 `git pull --rebase`；提交信息格式 `类型: 摘要`（note/doc/chore）。
-2. 新实验材料（PDF 等）放仓库根目录，并新建对应 `实验N-*` 笔记页。
+2. 新实验材料（PDF / 附件包）从 GeniusTA 下载，按实验放 `原始素材/实验N/`，并新建对应 `实验N-*` 笔记页。
 3. 本仓库为**私有**仓库，课程代码不对外公开。
