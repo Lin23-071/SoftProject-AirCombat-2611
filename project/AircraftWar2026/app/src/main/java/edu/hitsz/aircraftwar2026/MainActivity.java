@@ -1,24 +1,84 @@
 package edu.hitsz.aircraftwar2026;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import android.widget.FrameLayout;
+import android.view.View;
 
 public class MainActivity extends AppCompatActivity {
+    private static final int GAME_OVER = 1;
+    private Integer finalScore;
+    private boolean isResumed;
+    private AlertDialog gameOverDialog;
+
+    private final Handler gameHandler = new Handler(Looper.getMainLooper()) {
+        @Override
+        public void handleMessage(@NonNull Message message) {
+            if (message.what == GAME_OVER) {
+                finalScore = message.arg1;
+                showGameOverIfReady();
+            }
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        FrameLayout content = new FrameLayout(this);
-        content.addView(new MySurfaceView(this));
+        String difficulty = getIntent().getStringExtra("difficulty");
+        if (!"easy".equals(difficulty) && !"hard".equals(difficulty)) {
+            difficulty = "normal";
+        }
+        setContentView(R.layout.activity_game);
+        MySurfaceView gameView = findViewById(R.id.game_view);
+        gameView.setDifficulty(difficulty);
+        gameView.setOnGameOverListener(score ->
+                gameHandler.obtainMessage(GAME_OVER, score, 0).sendToTarget());
+        View content = findViewById(R.id.game_container);
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
-        setContentView(content);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        isResumed = true;
+        showGameOverIfReady();
+    }
+
+    @Override
+    protected void onPause() {
+        isResumed = false;
+        super.onPause();
+    }
+
+    private void showGameOverIfReady() {
+        if (!isResumed || finalScore == null || gameOverDialog != null
+                || isFinishing() || isDestroyed()) {
+            return;
+        }
+        gameOverDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.game_over)
+                .setMessage(getString(R.string.final_score, finalScore))
+                .setPositiveButton(R.string.return_to_difficulty, (dialog, which) -> finish())
+                .setCancelable(false)
+                .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        gameHandler.removeCallbacksAndMessages(null);
+        if (gameOverDialog != null) gameOverDialog.dismiss();
+        super.onDestroy();
     }
 }

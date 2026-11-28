@@ -13,6 +13,9 @@
         android:theme="@style/Theme.AircraftWar2026">
         <activity
             android:name=".MainActivity"
+            android:exported="false" />
+        <activity
+            android:name=".DifficultyActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
