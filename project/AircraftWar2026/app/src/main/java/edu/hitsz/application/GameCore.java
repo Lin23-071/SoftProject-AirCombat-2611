@@ -9,6 +9,8 @@ import edu.hitsz.basic.GameBounds;
 import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.factory.method_enemy.*;
 import edu.hitsz.prop.BaseProp;
+import edu.hitsz.aircraftwar2026.music.AudioCue;
+import edu.hitsz.aircraftwar2026.music.AudioSink;
 
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -33,6 +35,17 @@ public class GameCore {
     public int score = 0;
     public boolean gameOver = false;
     public final String difficulty;
+
+    /** 可选音频事件接收端；未接时游戏逻辑照常运行（单测无需 Android 环境）。 */
+    private AudioSink audioSink;
+
+    public void setAudioSink(AudioSink sink) {
+        this.audioSink = sink;
+    }
+
+    private void emit(AudioCue cue) {
+        if (audioSink != null) audioSink.cue(cue);
+    }
 
     private int enemyMaxNumber = 5;
     private int enemySpawnCycle = 20;
@@ -105,6 +118,7 @@ public class GameCore {
         enemyAircrafts.add(new BossEnemy(bossX, 100, 3, 0, bossHp, 500));
         bossSpawned = true;
         bossSpawnCount++;
+        emit(AudioCue.BOSS_APPEAR);
     }
 
     private void shootAction() {
@@ -136,6 +150,7 @@ public class GameCore {
             if (heroAircraft.crash(bullet)) {
                 heroAircraft.decreaseHp(bullet.getPower());
                 bullet.vanish();
+                emit(AudioCue.HIT);
             }
         }
         for (BaseBullet bullet : heroBullets) {
@@ -147,6 +162,8 @@ public class GameCore {
                     bullet.vanish();
                     if (enemy.notValid() && enemy instanceof AbstractEnemy) {
                         score += ((AbstractEnemy) enemy).getScore();
+                        emit(AudioCue.EXPLOSION);
+                        if (enemy instanceof BossEnemy) emit(AudioCue.BOSS_DEFEATED);
                     }
                     break;
                 }
@@ -178,7 +195,10 @@ public class GameCore {
     }
 
     private void checkResultAction() {
-        if (heroAircraft.getHp() <= 0) gameOver = true;
+        if (heroAircraft.getHp() <= 0 && !gameOver) {
+            gameOver = true;
+            emit(AudioCue.GAME_OVER);
+        }
     }
 
     private void updateDifficultyProgression() {
