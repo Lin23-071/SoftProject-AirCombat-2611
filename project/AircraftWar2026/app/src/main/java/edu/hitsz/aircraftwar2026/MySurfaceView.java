@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import edu.hitsz.application.GameCore;
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.basic.GameBounds;
+import edu.hitsz.aircraftwar2026.music.AudioSink;
 
 /** 在同一游戏坐标系中更新对象、绘制战场和处理触摸。 */
 public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
@@ -34,6 +35,7 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     private volatile boolean running;
     private Thread drawThread;
     private GameCore game;
+    private AudioSink audioSink;
     private OnGameOverListener gameOverListener;
     private boolean gameOverNotified;
     private String difficulty;
@@ -66,6 +68,13 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
 
     public void setDifficulty(String difficulty) {
         this.difficulty = difficulty;
+    }
+
+    public void setAudioSink(AudioSink audioSink) {
+        synchronized (stateLock) {
+            this.audioSink = audioSink;
+            if (game != null) game.setAudioSink(audioSink);
+        }
     }
 
     private void initialize() {
@@ -110,7 +119,10 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
             int top = (bg.getHeight() - cropHeight) / 2;
             backgroundCrop.set(left, top, left + cropWidth, top + cropHeight);
             scroll %= field.height();
-            if (game == null) game = new GameCore(difficulty);
+            if (game == null) {
+                game = new GameCore(difficulty);
+                game.setAudioSink(audioSink);
+            }
             game.moveHeroTo(game.heroAircraft.getLocationX(), game.heroAircraft.getLocationY());
         }
         if (drawThread == null) {

@@ -11,12 +11,16 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import android.view.View;
+import edu.hitsz.aircraftwar2026.music.MusicManager;
 
 public class MainActivity extends AppCompatActivity {
     private static final int GAME_OVER = 1;
     private Integer finalScore;
     private boolean isResumed;
     private AlertDialog gameOverDialog;
+    private MusicManager music;
+    private boolean startedMusic;
+    private boolean destroyed;
 
     private final Handler gameHandler = new Handler(Looper.getMainLooper()) {
         @Override
@@ -38,6 +42,10 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_game);
         MySurfaceView gameView = findViewById(R.id.game_view);
         gameView.setDifficulty(difficulty);
+        music = new MusicManager(this, getIntent().getBooleanExtra("music_on", true));
+        gameView.setAudioSink(cue -> gameHandler.post(() -> {
+            if (!destroyed) music.cue(cue);
+        }));
         gameView.setOnGameOverListener(score ->
                 gameHandler.obtainMessage(GAME_OVER, score, 0).sendToTarget());
         View content = findViewById(R.id.game_container);
@@ -53,12 +61,19 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         isResumed = true;
+        if (!startedMusic) {
+            music.startBgm();
+            startedMusic = true;
+        } else if (finalScore == null) {
+            music.resumeForForeground();
+        }
         showGameOverIfReady();
     }
 
     @Override
     protected void onPause() {
         isResumed = false;
+        music.pauseForBackground();
         super.onPause();
     }
 
@@ -77,7 +92,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
         gameHandler.removeCallbacksAndMessages(null);
+        music.release();
         if (gameOverDialog != null) gameOverDialog.dismiss();
         super.onDestroy();
     }

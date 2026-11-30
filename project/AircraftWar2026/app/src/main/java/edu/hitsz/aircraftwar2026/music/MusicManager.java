@@ -62,6 +62,22 @@ public final class MusicManager implements AudioSink {
         for (AudioAction action : router.start()) apply(action);
     }
 
+    public void pauseForBackground() {
+        pauseBgm();
+        if (bossPlayer != null && bossPlayer.isPlaying()) bossPlayer.pause();
+        soundPool.autoPause();
+    }
+
+    public void resumeForForeground() {
+        soundPool.autoResume();
+        if (!router.isMusicOn()) return;
+        if (router.isBossActive()) {
+            if (bossPlayer != null && !bossPlayer.isPlaying()) bossPlayer.start();
+        } else {
+            resumeBgm();
+        }
+    }
+
     @Override
     public void cue(AudioCue cue) {
         for (AudioAction action : router.route(cue)) apply(action);
@@ -111,13 +127,8 @@ public final class MusicManager implements AudioSink {
 
     private void stopBossBgm() {
         if (bossPlayer == null) return;
-        if (bossPlayer.isPlaying()) bossPlayer.stop();
-        // MediaPlayer.stop() 后必须重新 prepare 才能再 start
-        try {
-            bossPlayer.prepare();
-        } catch (Exception ignored) {
-            // 资源在本地 raw，正常不会失败；失败则本局不再播 Boss BGM
-        }
+        if (bossPlayer.isPlaying()) bossPlayer.pause();
+        bossPlayer.seekTo(0);
     }
 
     /** Activity.onDestroy / 退出游戏时调用，释放资源。 */

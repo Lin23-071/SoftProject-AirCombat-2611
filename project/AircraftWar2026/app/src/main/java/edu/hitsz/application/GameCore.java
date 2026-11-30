@@ -9,6 +9,14 @@ import edu.hitsz.basic.GameBounds;
 import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.factory.method_enemy.*;
 import edu.hitsz.prop.BaseProp;
+import edu.hitsz.prop.BombProp;
+import edu.hitsz.prop.FireProp;
+import edu.hitsz.prop.SuperFireProp;
+import edu.hitsz.factory.simple_prop.PropFactory;
+import edu.hitsz.observer.EnemyObserver;
+import edu.hitsz.observer.PropSubject;
+import edu.hitsz.strategy.ScatterShoot;
+import edu.hitsz.strategy.RingShoot;
 import edu.hitsz.aircraftwar2026.music.AudioCue;
 import edu.hitsz.aircraftwar2026.music.AudioSink;
 
@@ -136,7 +144,10 @@ public class GameCore {
     }
 
     private void propsMoveAction() {
-        for (BaseProp p : props) p.forward();
+        for (BaseProp p : props) {
+            p.forward();
+            if (p.getLocationY() >= GameBounds.HEIGHT) p.vanish();
+        }
     }
 
     private void aircraftsMoveAction() {
@@ -160,8 +171,14 @@ public class GameCore {
                 if (enemy.crash(bullet)) {
                     enemy.decreaseHp(bullet.getPower());
                     bullet.vanish();
+                    emit(AudioCue.HIT);
                     if (enemy.notValid() && enemy instanceof AbstractEnemy) {
                         score += ((AbstractEnemy) enemy).getScore();
+                        String propType = ((AbstractEnemy) enemy).dropProp();
+                        if (propType != null) {
+                            props.add(PropFactory.createProp(propType,
+                                    enemy.getLocationX(), enemy.getLocationY()));
+                        }
                         emit(AudioCue.EXPLOSION);
                         if (enemy instanceof BossEnemy) emit(AudioCue.BOSS_DEFEATED);
                     }
@@ -175,6 +192,35 @@ public class GameCore {
                 heroAircraft.decreaseHp(Integer.MAX_VALUE);
                 break;
             }
+        }
+        enemyAircrafts.removeIf(AbstractFlyingObject::notValid);
+        for (BaseProp prop : props) {
+            if (prop.notValid() || !heroAircraft.crash(prop)) continue;
+            if (prop instanceof PropSubject) {
+                PropSubject subject = (PropSubject) prop;
+                for (AbstractAircraft enemy : enemyAircrafts) {
+                    if (!enemy.notValid() && enemy instanceof EnemyObserver) {
+                        subject.addObserver((EnemyObserver) enemy);
+                    }
+                }
+            }
+            if (prop instanceof FireProp) {
+                heroAircraft.switchStrategyWithTimer(new ScatterShoot(30, true), 10);
+            } else if (prop instanceof SuperFireProp) {
+                heroAircraft.switchStrategyWithTimer(new RingShoot(30, 20, true), 10);
+            }
+            prop.effect(heroAircraft);
+            if (prop instanceof BombProp) {
+                for (AbstractAircraft enemy : enemyAircrafts) {
+                    if (enemy.notValid() && enemy instanceof AbstractEnemy) {
+                        score += ((AbstractEnemy) enemy).getScore();
+                    }
+                }
+                emit(AudioCue.EXPLOSION);
+            } else {
+                emit(AudioCue.SUPPLY);
+            }
+            prop.vanish();
         }
     }
 

@@ -6,6 +6,7 @@ import edu.hitsz.basic.GameBounds;
 import edu.hitsz.basic.SpriteSize;
 import edu.hitsz.bullet.EnemyBullet;
 import edu.hitsz.bullet.HeroBullet;
+import edu.hitsz.prop.BloodProp;
 import edu.hitsz.aircraftwar2026.music.AudioCue;
 import edu.hitsz.aircraftwar2026.music.AudioSink;
 
@@ -36,6 +37,7 @@ public class GameCoreAudioCueTest {
         SpriteSize.put("HeroBullet", 10, 25);
         SpriteSize.put("EnemyBullet", 10, 18);
         SpriteSize.put("HeroAircraft", 100, 83);
+        SpriteSize.put("BloodProp", 33, 30);
         game = new GameCore("normal");
         sink = new RecordingSink();
         game.setAudioSink(sink);
@@ -53,6 +55,25 @@ public class GameCoreAudioCueTest {
         game.enemyBullets.add(new EnemyBullet(200, 290, 0, 10, 20));
         game.step();
         assertEquals(Collections.singletonList(AudioCue.HIT), sink.cues);
+    }
+
+    @Test public void enemyHitWithoutDestructionEmitsHit() {
+        game.enemyAircrafts.add(new MobEnemy(100, 100, 0, 0, 60, 10));
+        game.heroBullets.add(new HeroBullet(100, 110, 0, -10, 30));
+        game.step();
+        assertEquals(Collections.singletonList(AudioCue.HIT), sink.cues);
+        assertEquals(1, game.enemyAircrafts.size());
+    }
+
+    @Test public void pickupEmitsSupplyAndRestoresHealth() {
+        game.moveHeroTo(200, 300);
+        game.heroAircraft.decreaseHp(50);
+        int hp = game.heroAircraft.getHp();
+        game.props.add(new BloodProp(200, 300, 0, 0));
+        game.step();
+        assertEquals(hp + 30, game.heroAircraft.getHp());
+        assertEquals(Collections.singletonList(AudioCue.SUPPLY), sink.cues);
+        assertTrue(game.props.isEmpty());
     }
 
     @Test public void bossLifecycleEmitsAppearThenDefeat() {
