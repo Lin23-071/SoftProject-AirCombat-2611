@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.util.Log;
+import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -17,10 +18,11 @@ import java.util.concurrent.TimeUnit;
 import edu.hitsz.application.GameCore;
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.basic.GameBounds;
+import edu.hitsz.aircraftwar2026.music.AudioSink;
 
 /** 在同一游戏坐标系中更新对象、绘制战场和处理触摸。 */
 public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
-    private static final long FRAME_NANOS = TimeUnit.MILLISECONDS.toNanos(40);
+    private static final long FRAME_NANOS = TimeUnit.MILLISECONDS.toNanos(GameCore.STEP_MILLIS);
     private static final String FRAME_TAG = "AircraftWarFrames";
     private final Object stateLock = new Object();
     // UI 线程只发布最近的触点，游戏线程在下一次逻辑更新前读取。
@@ -33,11 +35,61 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     private volatile boolean running;
     private Thread drawThread;
     private GameCore game;
+    private AudioSink audioSink;
+    private OnGameOverListener gameOverListener;
+    private boolean gameOverNotified;
+    private boolean paused = true;
+    private String difficulty;
     private float scale;
     private int scroll;
 
+    public interface OnGameOverListener {
+        void onGameOver(int score);
+    }
+
+    public void setOnGameOverListener(OnGameOverListener listener) {
+        synchronized (stateLock) {
+            gameOverListener = listener;
+        }
+    }
+
+    public void setPaused(boolean paused) {
+        synchronized (stateLock) {
+            this.paused = paused;
+            synchronized (touchLock) {
+                touchPending = false;
+            }
+        }
+    }
+
     public MySurfaceView(Context context) {
+        this(context, "normal");
+    }
+
+    public MySurfaceView(Context context, String difficulty) {
         super(context);
+        this.difficulty = difficulty;
+        initialize();
+    }
+
+    public MySurfaceView(Context context, AttributeSet attributes) {
+        super(context, attributes);
+        this.difficulty = "normal";
+        initialize();
+    }
+
+    public void setDifficulty(String difficulty) {
+        this.difficulty = difficulty;
+    }
+
+    public void setAudioSink(AudioSink audioSink) {
+        synchronized (stateLock) {
+            this.audioSink = audioSink;
+            if (game != null) game.setAudioSink(audioSink);
+        }
+    }
+
+    private void initialize() {
         getHolder().addCallback(this);
         paint.setColor(Color.WHITE);
         paint.setTextSize(20);
@@ -79,7 +131,10 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
             int top = (bg.getHeight() - cropHeight) / 2;
             backgroundCrop.set(left, top, left + cropWidth, top + cropHeight);
             scroll %= field.height();
-            if (game == null) game = new GameCore("normal");
+            if (game == null) {
+                game = new GameCore(difficulty);
+                game.setAudioSink(audioSink);
+            }
             game.moveHeroTo(game.heroAircraft.getLocationX(), game.heroAircraft.getLocationY());
         }
         if (drawThread == null) {
@@ -104,7 +159,7 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
             if (canvas != null) {
                 try {
                     synchronized (stateLock) {
-                        if (!game.gameOver) {
+                        if (!paused && !game.gameOver) {
                             synchronized (touchLock) {
                                 if (touchPending) {
                                     game.moveHeroTo(touchX / scale, touchY / scale);
@@ -113,6 +168,10 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
                             }
                             int hpBefore = game.heroAircraft.getHp();
                             game.step();
+                            if (game.gameOver && !gameOverNotified && gameOverListener != null) {
+                                gameOverNotified = true;
+                                gameOverListener.onGameOver(game.score);
+                            }
                             if (traceHits && !game.gameOver && game.heroAircraft.getHp() < hpBefore) {
                                 lastHitStart = start;
                             }

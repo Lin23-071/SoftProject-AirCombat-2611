@@ -18,7 +18,7 @@ public class MobEnemy extends AbstractEnemy {
 
         this.shootStrategy = null;
 
-        setFreezeDuration(Integer.MAX_VALUE);
+        setFreezeDurationMillis(Integer.MAX_VALUE);
     }
 
     @Override

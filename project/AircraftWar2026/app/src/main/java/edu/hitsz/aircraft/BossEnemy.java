@@ -1,6 +1,7 @@
 package edu.hitsz.aircraft;
 
 import edu.hitsz.strategy.*;
+import edu.hitsz.basic.GameBounds;
 
 /**
  * Boss敌机
@@ -21,15 +22,13 @@ public class BossEnemy extends AbstractEnemy {
 
     @Override
     public void forward() {
-        // Boss 只左右-不向下
-        this.setLocation(
-                this.getLocationX() + speedX,
-                this.getLocationY()
-        );
-
-        if (this.getLocationX() <= 100 || this.getLocationX() >= 800) {
-            speedX = -speedX;
-        }
+        // 坐标是图片中心，左右各保留半个机身，适配手机场地宽度。
+        int left = Math.min(Math.max(0, (getWidth() + 1) / 2), GameBounds.WIDTH / 2);
+        int right = GameBounds.WIDTH - left;
+        int nextX = getLocationX() + speedX;
+        if (nextX <= left) speedX = Math.abs(speedX);
+        else if (nextX >= right) speedX = -Math.abs(speedX);
+        setLocation(Math.max(left, Math.min(nextX, right)), getLocationY());
     }
 
 

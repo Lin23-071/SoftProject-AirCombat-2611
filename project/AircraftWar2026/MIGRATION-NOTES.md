@@ -32,13 +32,13 @@
 | `BaseGame extends JPanel` + `paint(Graphics)` | `GameCore.step()` + `MySurfaceView.drawFrame()` | 逻辑与绘制彻底分离 |
 | `java.util.Timer` + `repaint()` | SurfaceView 绘制线程 40ms 一次 `step()` + `drawFrame()` | 统一在一个线程，避免 Swing 定时器 |
 | `JOptionPane` 存档弹窗 | 暂无（实验四接本地存储） | |
-| `AudioManager` | 暂无（实验三接 MediaPlayer/SoundPool） | 道具里的播放调用已注释移除 |
+| `AudioManager` | `AudioCue` / `AudioRouter` / `MusicManager` | 实验三已接 MediaPlayer 背景音乐与 SoundPool 音效，游戏逻辑不依赖 Android |
 | `HeroController` 鼠标监听 | `MySurfaceView.onTouchEvent` → `GameCore.moveHeroTo()` | DOWN/MOVE 都更新英雄机中心 |
 
 ## `GameCore.step()` 流水线（逐项对齐原版 `BaseGame.action()`）
 
 ```
-generateEnemy → generateBoss → shootAction → bulletsMoveAction
+updatePowerUp / updateEffects → generateEnemy → generateBoss → shootAction → bulletsMoveAction
 → propsMoveAction → aircraftsMoveAction → crashCheckAction
 → postProcessAction → checkResultAction → updateDifficultyProgression
 ```
@@ -52,18 +52,23 @@ Medium Phone（Android 15，API 35）模拟器已安装并启动游戏。背景�
 ## 后续交接
 
 - 当前 Android 逻辑沿用原版游戏规则，但绘制尺寸、运行时节奏和触控映射已适配硬件画布与 Android 输入，实际速度和手感可能与 Windows 原版不同；对照原版时记录差异并确认是否需要调优。
-- 实验三继续补难度选择与页面跳转、BGM/子弹/爆炸音效、游戏结束回主线程与 Handler；道具效果与掉落也需按课程安排补齐/验证。
+- 实验三已接难度选择、Intent、BGM/子弹/爆炸/拾取/结束音效，以及 Handler 主线程结束弹窗；2026-12-01 卷已确认 Boss 音乐能听见。按最新反馈，普通与困难首个 Boss 统一为 500 血。
+
+## 实验三本轮修复（2026-12-01）
+
+- `BossEnemy.forward()` 根据 GameBounds 与机身宽度折返；不再沿用 PC 端写死的 800 边界。
+- `GameCore` 保证炸弹击毁结算一次；英雄机死亡后停止拾取道具，并在结束时清除强化。
+- `HeroAircraft.activatePowerUp(strategy, durationMillis)` 取代原 Timer 方法；`updatePowerUp(40)` 和敌机 `updateEffects(40)` 仅在游戏更新时计时。王牌敌机冰冻后隔帧移动，5 秒后恢复；切后台不会消耗游戏效果时间。
+- `MainActivity.onPause/onResume` 同时暂停/恢复游戏更新与音频；音乐类跟踪后台、结束和释放状态，SoundPool 首次播放等待加载回调。所有音频操作仍通过主线程 Handler 执行。
+- 首轮修复通过构建、28 项单元测试及 8 项 API 35 设备测试，设备覆盖真实 Boss 事件播放、暂停计时、页面和结束弹窗。最新 500 血调整通过构建及 29 项单元测试；卷已确认 Boss 音乐能听见。实验三按四项功能口径完成，500 血的战斗时长留作持续调优。本轮按卷指示将集成分支提交并合入本地 main，不推送 GitHub。
 
 ## 暂未实现（按课件留到后续实验）
 
-- 道具掉落与效果触发（实验三/四）——`props` 列表已保留，`crashCheckAction` 里的掉落逻辑待补
-- Boss 背景音乐切换、命中音效（实验三）
 - 分数保存与排行榜（实验四）
-- 难度选择页（`GameCore("normal")` 目前写死，实验三接 Intent）
 
 ## 构建环境备忘
 
-- SDK：`D:\STUDIO`（`local.properties`，不进 git）
+- SDK：本机为 `D:\Software\Android_sdk`（每台电脑使用自己的 `local.properties`，不进 git）
 - Gradle 9.2.1 wrapper + AGP 9.0.0 + JDK 21 toolchain（首次自动下载）
 - 本机命令行需要 socks 代理才能让 Gradle 下载 toolchain：
   `JAVA_TOOL_OPTIONS='-DsocksProxyHost=127.0.0.1 -DsocksProxyPort=1080'`
