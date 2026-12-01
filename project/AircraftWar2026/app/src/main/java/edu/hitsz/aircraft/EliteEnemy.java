@@ -35,7 +35,7 @@ public class EliteEnemy extends AbstractEnemy {
 
         // elite：直射单发
         this.shootStrategy = new StraightShoot(20,false);
-        setFreezeDuration(240);
+        setFreezeDurationMillis(4000);
     }
 
     @Override

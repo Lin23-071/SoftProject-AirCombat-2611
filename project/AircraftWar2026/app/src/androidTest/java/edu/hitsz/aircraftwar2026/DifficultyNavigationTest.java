@@ -7,6 +7,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -91,8 +92,8 @@ public class DifficultyNavigationTest {
             assertNotNull(game);
             // 游戏线程按帧更新，等它发出游戏结束消息。
             Thread.sleep(300);
-            onView(withText(R.string.game_over)).check(matches(isDisplayed()));
-            onView(withText(R.string.return_to_difficulty)).perform(click());
+            onView(withText(R.string.game_over)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withText(R.string.return_to_difficulty)).inRoot(isDialog()).perform(click());
             onView(withId(R.id.button_easy)).check(matches(isDisplayed()));
         }
     }

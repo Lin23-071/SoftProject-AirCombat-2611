@@ -27,12 +27,14 @@ import java.util.List;
 /**
  * 游戏核心逻辑（BaseGame 的 Android 版，纯 Java，无 Swing / 无绘制）。
  *
- * 流水线与 Windows 版 BaseGame.action() 逐字对应：
+ * 流水线沿用 Windows 版 BaseGame.action() 的结构：
  *   generateEnemy → generateBoss → shoot → move → crash → postProcess → checkResult
- * 去掉了：JPanel.paint、Timer、JOptionPane 存档弹窗、AudioManager（实验三/四再接）。
+ * 去掉 Swing 绘制、定时器和弹窗；音频只发事件，Android API 留给 music 包。
  * 绘制层（MySurfaceView）只读这里的 enemyAircrafts / heroBullets / enemyBullets / score。
  */
 public class GameCore {
+    public static final int STEP_MILLIS = 40;
+    private static final int BOSS_BASE_HP = 500;
 
     public final HeroAircraft heroAircraft;
     public final List<AbstractAircraft> enemyAircrafts = new LinkedList<>();
@@ -90,6 +92,10 @@ public class GameCore {
     /** 对应 BaseGame.action() 的一次 tick，由 SurfaceView 绘制线程调用。 */
     public void step() {
         if (gameOver) return;
+        heroAircraft.updatePowerUp(STEP_MILLIS);
+        for (AbstractAircraft enemy : enemyAircrafts) {
+            if (enemy instanceof AbstractEnemy) ((AbstractEnemy) enemy).updateEffects(STEP_MILLIS);
+        }
         generateEnemy();
         generateBoss();
         shootAction();
@@ -121,7 +127,7 @@ public class GameCore {
 
     private void generateBoss() {
         if (bossSpawned || score < bossScoreThreshold) return;
-        int bossHp = 200 + bossSpawnCount * 100;
+        int bossHp = BOSS_BASE_HP + bossSpawnCount * 100;
         int bossX = GameBounds.WIDTH / 2;
         enemyAircrafts.add(new BossEnemy(bossX, 100, 3, 0, bossHp, 500));
         bossSpawned = true;
@@ -154,14 +160,16 @@ public class GameCore {
         for (AbstractAircraft e : enemyAircrafts) e.forward();
     }
 
-    /** 碰撞与计分：与原版 crashCheckAction 核心一致（道具掉落暂留到实验三）。 */
+    /** 碰撞、掉落与计分；死亡后不再处理本帧的拾取。 */
     private void crashCheckAction() {
+        if (heroAircraft.notValid()) return;
         for (BaseBullet bullet : enemyBullets) {
             if (bullet.notValid()) continue;
             if (heroAircraft.crash(bullet)) {
                 heroAircraft.decreaseHp(bullet.getPower());
                 bullet.vanish();
                 emit(AudioCue.HIT);
+                if (heroAircraft.notValid()) return;
             }
         }
         for (BaseBullet bullet : heroBullets) {
@@ -190,7 +198,7 @@ public class GameCore {
             if (!enemy.notValid() && enemy.crash(heroAircraft)) {
                 enemy.vanish();
                 heroAircraft.decreaseHp(Integer.MAX_VALUE);
-                break;
+                return;
             }
         }
         enemyAircrafts.removeIf(AbstractFlyingObject::notValid);
@@ -205,15 +213,18 @@ public class GameCore {
                 }
             }
             if (prop instanceof FireProp) {
-                heroAircraft.switchStrategyWithTimer(new ScatterShoot(30, true), 10);
+                heroAircraft.activatePowerUp(new ScatterShoot(30, true), 10000);
             } else if (prop instanceof SuperFireProp) {
-                heroAircraft.switchStrategyWithTimer(new RingShoot(30, 20, true), 10);
+                heroAircraft.activatePowerUp(new RingShoot(30, 20, true), 10000);
             }
             prop.effect(heroAircraft);
             if (prop instanceof BombProp) {
-                for (AbstractAircraft enemy : enemyAircrafts) {
+                Iterator<AbstractAircraft> enemies = enemyAircrafts.iterator();
+                while (enemies.hasNext()) {
+                    AbstractAircraft enemy = enemies.next();
                     if (enemy.notValid() && enemy instanceof AbstractEnemy) {
                         score += ((AbstractEnemy) enemy).getScore();
+                        enemies.remove(); // 本次炸弹已结算，后续炸弹不再重复加分。
                     }
                 }
                 emit(AudioCue.EXPLOSION);
@@ -241,8 +252,9 @@ public class GameCore {
     }
 
     private void checkResultAction() {
-        if (heroAircraft.getHp() <= 0 && !gameOver) {
+        if ((heroAircraft.notValid() || heroAircraft.getHp() <= 0) && !gameOver) {
             gameOver = true;
+            heroAircraft.cleanup();
             emit(AudioCue.GAME_OVER);
         }
     }

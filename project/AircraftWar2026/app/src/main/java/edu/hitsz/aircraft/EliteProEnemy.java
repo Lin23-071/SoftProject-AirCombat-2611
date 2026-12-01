@@ -22,8 +22,8 @@ public class EliteProEnemy extends AbstractEnemy {
         // 王牌敌机：散射
         this.shootStrategy = new ScatterShoot(25,false);
 
-        setFreezeDuration(300);  // 5秒
-        setSpeedReduced(true);   // 减速模式
+        setFreezeDurationMillis(5000);
+        setFreezeSlowsMovement(true);
     }
 
     @Override

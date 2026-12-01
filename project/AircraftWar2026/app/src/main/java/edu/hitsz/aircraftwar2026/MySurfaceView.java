@@ -22,7 +22,7 @@ import edu.hitsz.aircraftwar2026.music.AudioSink;
 
 /** 在同一游戏坐标系中更新对象、绘制战场和处理触摸。 */
 public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
-    private static final long FRAME_NANOS = TimeUnit.MILLISECONDS.toNanos(40);
+    private static final long FRAME_NANOS = TimeUnit.MILLISECONDS.toNanos(GameCore.STEP_MILLIS);
     private static final String FRAME_TAG = "AircraftWarFrames";
     private final Object stateLock = new Object();
     // UI 线程只发布最近的触点，游戏线程在下一次逻辑更新前读取。
@@ -38,6 +38,7 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     private AudioSink audioSink;
     private OnGameOverListener gameOverListener;
     private boolean gameOverNotified;
+    private boolean paused = true;
     private String difficulty;
     private float scale;
     private int scroll;
@@ -47,7 +48,18 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     }
 
     public void setOnGameOverListener(OnGameOverListener listener) {
-        gameOverListener = listener;
+        synchronized (stateLock) {
+            gameOverListener = listener;
+        }
+    }
+
+    public void setPaused(boolean paused) {
+        synchronized (stateLock) {
+            this.paused = paused;
+            synchronized (touchLock) {
+                touchPending = false;
+            }
+        }
     }
 
     public MySurfaceView(Context context) {
@@ -147,7 +159,7 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
             if (canvas != null) {
                 try {
                     synchronized (stateLock) {
-                        if (!game.gameOver) {
+                        if (!paused && !game.gameOver) {
                             synchronized (touchLock) {
                                 if (touchPending) {
                                     game.moveHeroTo(touchX / scale, touchY / scale);

@@ -6,8 +6,6 @@ import edu.hitsz.strategy.*;
 
 
 
-import java.util.Timer;
-import java.util.TimerTask;
 
 /**
  * 英雄飞机，游戏玩家操控
@@ -17,56 +15,34 @@ import java.util.TimerTask;
 public class HeroAircraft extends AbstractAircraft {
 
 
-    private Timer powerUpTimer;
-    private ShootStrategy normalStrategy;
+    private int powerUpRemainingMillis;
+    private final ShootStrategy normalStrategy = new StraightShoot(30);
 
     public HeroAircraft() {
         super(GameBounds.WIDTH / 2, GameBounds.HEIGHT, 0, 0, 1000);
         locationY -= Math.max(1, getHeight());
 
-        this.normalStrategy = new StraightShoot(30);
         this.shootStrategy = normalStrategy;
         this.shootCycle = 20;
     }
 
-    //策略切换，用于吃到道具之后的弹道切换
-    public void switchStrategy(ShootStrategy strategy) {
-        this.shootStrategy = strategy;
-        System.out.println("英雄机切换射击策略: " + strategy.getClass().getSimpleName());
+    /** 强化与游戏逻辑在同一线程更新；再次拾取覆盖策略并刷新时间。 */
+    public void activatePowerUp(ShootStrategy strategy, int durationMillis) {
+        shootStrategy = strategy;
+        powerUpRemainingMillis = Math.max(0, durationMillis);
+        if (powerUpRemainingMillis == 0) cleanup();
     }
 
-    // 🆕 带计时器的策略切换方法
-    public void switchStrategyWithTimer(ShootStrategy strategy, int durationSeconds) {
-        // 取消之前的计时器
-        cancelTimer();
-
-        // 切换策略
-        this.shootStrategy = strategy;
-        System.out.println("英雄机切换射击策略: " + strategy.getClass().getSimpleName() + "，持续 " + durationSeconds + " 秒");
-
-        // 启动计时器
-        powerUpTimer = new Timer(true);
-        powerUpTimer.schedule(new TimerTask() {
-            @Override
-            public void run() {
-                shootStrategy = normalStrategy;
-                System.out.println("道具效果结束，英雄机恢复直射状态");
-                cancelTimer();
-            }
-        }, durationSeconds * 1000L);
+    /** 只消耗正在游戏的时间；暂停时不调用。 */
+    public void updatePowerUp(int elapsedMillis) {
+        if (powerUpRemainingMillis <= 0) return;
+        powerUpRemainingMillis = Math.max(0, powerUpRemainingMillis - elapsedMillis);
+        if (powerUpRemainingMillis == 0) cleanup();
     }
 
-    // 🆕 取消计时器
-    private void cancelTimer() {
-        if (powerUpTimer != null) {
-            powerUpTimer.cancel();
-            powerUpTimer = null;
-        }
-    }
-
-    // 🆕 游戏结束时清理计时器
     public void cleanup() {
-        cancelTimer();
+        powerUpRemainingMillis = 0;
+        shootStrategy = normalStrategy;
     }
 
     @Override
@@ -80,9 +56,6 @@ public class HeroAircraft extends AbstractAircraft {
      */
 
     public void increaseHp(int increase) {
-        this.hp += increase;
-        if (this.hp > this.maxHp) {
-            this.hp = this.maxHp;
-        }
+        if (!notValid()) hp = Math.min(maxHp, hp + increase);
     }
 }

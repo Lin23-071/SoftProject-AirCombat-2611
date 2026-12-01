@@ -22,7 +22,7 @@ public class ElitePlusEnemy extends AbstractEnemy {
         // 精锐敌机：双排直射
         this.shootStrategy = new DoubleStraightShoot(20);
 
-        setFreezeDuration(180);  // 3秒
+        setFreezeDurationMillis(3000);
     }
 
     @Override

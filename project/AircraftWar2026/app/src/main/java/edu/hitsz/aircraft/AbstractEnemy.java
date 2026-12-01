@@ -11,11 +11,10 @@ public abstract class AbstractEnemy extends AbstractAircraft implements EnemyObs
     protected int score;
 
     private boolean frozen = false;
-    private int frozenRemainingFrames = 0;
-    private int freezeDuration = 180;  // 默认3秒
-    private boolean speedReduced = false;  // 是否减速（用于王牌敌机）
-
-    private boolean bombDestroyed = false;
+    private int frozenRemainingMillis;
+    private int freezeDurationMillis = 3000;
+    private boolean slowWhenFrozen; // 王牌敌机冰冻时隔帧移动，其他敌机停止。
+    private boolean skipSlowStep;
 
     public AbstractEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score) {
         super(locationX, locationY, speedX, speedY, hp);
@@ -54,12 +53,12 @@ public abstract class AbstractEnemy extends AbstractAircraft implements EnemyObs
         }
     }
 
-    protected void setFreezeDuration(int duration) {
-        this.freezeDuration = duration;
+    protected void setFreezeDurationMillis(int duration) {
+        freezeDurationMillis = duration;
     }
 
-    protected void setSpeedReduced(boolean reduced) {
-        this.speedReduced = reduced;
+    protected void setFreezeSlowsMovement(boolean slow) {
+        slowWhenFrozen = slow;
     }
 
     @Override
@@ -71,16 +70,16 @@ public abstract class AbstractEnemy extends AbstractAircraft implements EnemyObs
             return;
         }
 
-        if (this instanceof EliteProEnemy) {
-            speedReduced = true;
-            frozenRemainingFrames = freezeDuration;
-            System.out.println("王牌敌机被冰冻，减速 " + (freezeDuration / 60) + " 秒！");
-            return;
-        }
-
         frozen = true;
-        frozenRemainingFrames = freezeDuration;
-        System.out.println(this.getClass().getSimpleName() + " 被冻结 " + (freezeDuration / 60) + " 秒！");
+        frozenRemainingMillis = freezeDurationMillis;
+        skipSlowStep = false;
+    }
+
+    /** 与英雄机强化共用游戏时间，避免暂停时计时继续或按错误帧率换算。 */
+    public void updateEffects(int elapsedMillis) {
+        if (!frozen) return;
+        frozenRemainingMillis = Math.max(0, frozenRemainingMillis - elapsedMillis);
+        if (frozenRemainingMillis == 0) frozen = false;
     }
 
     // 冰冻状态处理
@@ -92,12 +91,9 @@ public abstract class AbstractEnemy extends AbstractAircraft implements EnemyObs
     @Override
     public void forward() {
         if (frozen) {
-            frozenRemainingFrames--;
-            if (frozenRemainingFrames <= 0) {
-                frozen = false;
-                System.out.println(this.getClass().getSimpleName() + " 解冻！");
-            }
-            return;
+            if (!slowWhenFrozen) return;
+            skipSlowStep = !skipSlowStep;
+            if (skipSlowStep) return;
         }
         super.forward();
     }
@@ -105,7 +101,7 @@ public abstract class AbstractEnemy extends AbstractAircraft implements EnemyObs
     //重写 shoot 方法处理冰冻
     @Override
     public List<BaseBullet> shoot() {
-        if (frozen) {
+        if (frozen && !slowWhenFrozen) {
             return Collections.emptyList();
         }
         return super.shoot();

@@ -19,6 +19,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean isResumed;
     private AlertDialog gameOverDialog;
     private MusicManager music;
+    private MySurfaceView gameView;
     private boolean startedMusic;
     private boolean destroyed;
 
@@ -40,7 +41,7 @@ public class MainActivity extends AppCompatActivity {
             difficulty = "normal";
         }
         setContentView(R.layout.activity_game);
-        MySurfaceView gameView = findViewById(R.id.game_view);
+        gameView = findViewById(R.id.game_view);
         gameView.setDifficulty(difficulty);
         music = new MusicManager(this, getIntent().getBooleanExtra("music_on", true));
         gameView.setAudioSink(cue -> gameHandler.post(() -> {
@@ -61,6 +62,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         isResumed = true;
+        gameView.setPaused(false);
         if (!startedMusic) {
             music.startBgm();
             startedMusic = true;
@@ -73,6 +75,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         isResumed = false;
+        gameView.setPaused(true);
         music.pauseForBackground();
         super.onPause();
     }
@@ -93,6 +96,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        gameView.setAudioSink(null);
+        gameView.setOnGameOverListener(null);
         gameHandler.removeCallbacksAndMessages(null);
         music.release();
         if (gameOverDialog != null) gameOverDialog.dismiss();
