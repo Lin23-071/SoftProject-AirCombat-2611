@@ -6,6 +6,7 @@ import android.view.View;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
+import edu.hitsz.aircraftwar2026.ranking.RankingActivity;
 
 public class DifficultyActivity extends AppCompatActivity {
     @Override
@@ -17,6 +18,7 @@ public class DifficultyActivity extends AppCompatActivity {
         findViewById(R.id.button_easy).setOnClickListener(listener);
         findViewById(R.id.button_normal).setOnClickListener(listener);
         findViewById(R.id.button_hard).setOnClickListener(listener);
+        findViewById(R.id.button_ranking).setOnClickListener(listener);
     }
 
     private class DifficultyClickListener implements View.OnClickListener {
@@ -29,6 +31,10 @@ public class DifficultyActivity extends AppCompatActivity {
                 startGame("normal");
             } else if (id == R.id.button_hard) {
                 startGame("hard");
+            } else if (id == R.id.button_ranking) {
+                Intent intent = new Intent(DifficultyActivity.this, RankingActivity.class);
+                intent.putExtra(RankingActivity.EXTRA_DIFFICULTY, "normal");
+                startActivity(intent);
             }
         }
     }

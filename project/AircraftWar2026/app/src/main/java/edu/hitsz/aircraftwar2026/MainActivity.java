@@ -11,6 +11,12 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import android.view.View;
+import android.content.Intent;
+import android.widget.EditText;
+import android.widget.TextView;
+import androidx.lifecycle.ViewModelProvider;
+import edu.hitsz.aircraftwar2026.ranking.RankingActivity;
+import edu.hitsz.aircraftwar2026.ranking.ScoreEntryViewModel;
 import edu.hitsz.aircraftwar2026.music.MusicManager;
 
 public class MainActivity extends AppCompatActivity {
@@ -22,12 +28,18 @@ public class MainActivity extends AppCompatActivity {
     private MySurfaceView gameView;
     private boolean startedMusic;
     private boolean destroyed;
+    private String difficulty;
+    private ScoreEntryViewModel scoreEntry;
+    private EditText nameInput;
+    private boolean rankingOpened;
 
     private final Handler gameHandler = new Handler(Looper.getMainLooper()) {
         @Override
         public void handleMessage(@NonNull Message message) {
-            if (message.what == GAME_OVER) {
+            if (message.what == GAME_OVER && finalScore == null) {
                 finalScore = message.arg1;
+                scoreEntry.initialize(finalScore, difficulty, null, System.currentTimeMillis(), "");
+                gameView.setPaused(true);
                 showGameOverIfReady();
             }
         }
@@ -36,7 +48,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        String difficulty = getIntent().getStringExtra("difficulty");
+        difficulty = getIntent().getStringExtra("difficulty");
         if (!"easy".equals(difficulty) && !"hard".equals(difficulty)) {
             difficulty = "normal";
         }
@@ -44,6 +56,17 @@ public class MainActivity extends AppCompatActivity {
         gameView = findViewById(R.id.game_view);
         gameView.setDifficulty(difficulty);
         music = new MusicManager(this, getIntent().getBooleanExtra("music_on", true));
+        scoreEntry = new ViewModelProvider(this).get(ScoreEntryViewModel.class);
+        if (savedInstanceState != null && savedInstanceState.containsKey("finalScore")) {
+            scoreEntry.initialize(savedInstanceState.getInt("finalScore"), difficulty,
+                    savedInstanceState.getString("recordId"), savedInstanceState.getLong("playedAt"),
+                    savedInstanceState.getString("playerName", ""));
+        }
+        finalScore = scoreEntry.score();
+        scoreEntry.changes().observe(this, ignored -> {
+            updateSaveState();
+            openRankingIfSaved();
+        });
         gameView.setAudioSink(cue -> gameHandler.post(() -> {
             if (!destroyed) music.cue(cue);
         }));
@@ -62,14 +85,15 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         isResumed = true;
-        gameView.setPaused(false);
-        if (!startedMusic) {
+        gameView.setPaused(finalScore != null);
+        if (!startedMusic && finalScore == null) {
             music.startBgm();
             startedMusic = true;
         } else if (finalScore == null) {
             music.resumeForForeground();
         }
         showGameOverIfReady();
+        openRankingIfSaved();
     }
 
     @Override
@@ -87,10 +111,58 @@ public class MainActivity extends AppCompatActivity {
         }
         gameOverDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.game_over)
-                .setMessage(getString(R.string.final_score, finalScore))
-                .setPositiveButton(R.string.return_to_difficulty, (dialog, which) -> finish())
+                .setView(R.layout.dialog_score_entry)
+                .setPositiveButton(R.string.rank_save, null)
+                .setNegativeButton(R.string.return_to_difficulty, (dialog, which) -> finish())
                 .setCancelable(false)
                 .show();
+        ((TextView) gameOverDialog.findViewById(R.id.score_entry_result))
+                .setText(getString(R.string.final_score, finalScore));
+        nameInput = gameOverDialog.findViewById(R.id.score_entry_name);
+        nameInput.setText(scoreEntry.name());
+        gameOverDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new SaveClickListener());
+        updateSaveState();
+    }
+
+    private class SaveClickListener implements View.OnClickListener {
+        @Override public void onClick(View view) {
+            String name = nameInput.getText().toString().trim();
+            if (name.isEmpty()) { nameInput.setError(getString(R.string.rank_name_required)); return; }
+            nameInput.setError(null);
+            scoreEntry.save(name);
+        }
+    }
+
+    private void updateSaveState() {
+        if (gameOverDialog == null) return;
+        boolean busy = scoreEntry.busy();
+        nameInput.setEnabled(!busy);
+        gameOverDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(!busy);
+        gameOverDialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setText(busy ? R.string.rank_saving : R.string.rank_save);
+        gameOverDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(!busy);
+        gameOverDialog.findViewById(R.id.score_entry_error)
+                .setVisibility(scoreEntry.failed() ? View.VISIBLE : View.GONE);
+    }
+
+    private void openRankingIfSaved() {
+        if (!isResumed || destroyed || rankingOpened || !scoreEntry.saved()) return;
+        rankingOpened = true;
+        Intent intent = new Intent(this, RankingActivity.class);
+        intent.putExtra(RankingActivity.EXTRA_DIFFICULTY, difficulty);
+        startActivity(intent);
+        finish();
+    }
+
+    @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
+        if (finalScore != null) {
+            if (nameInput != null) scoreEntry.setName(nameInput.getText().toString());
+            outState.putInt("finalScore", finalScore);
+            outState.putString("recordId", scoreEntry.recordId());
+            outState.putLong("playedAt", scoreEntry.playedAt());
+            outState.putString("playerName", scoreEntry.name());
+        }
+        super.onSaveInstanceState(outState);
     }
 
     @Override

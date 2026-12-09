@@ -31,6 +31,13 @@
         android:layout_height="wrap_content"
         android:text="@string/difficulty_hard" />
 
+    <Button
+        android:id="@+id/button_ranking"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/open_ranking" />
+
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/switch_music"
         android:layout_width="wrap_content"

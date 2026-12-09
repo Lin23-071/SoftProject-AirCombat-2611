@@ -8,4 +8,27 @@
     <string name="game_over">游戏结束</string>
     <string name="final_score">本局得分：%1$d</string>
     <string name="return_to_difficulty">返回难度选择</string>
+    <string name="ranking_title">排行榜</string>
+    <string name="open_ranking">查看排行榜</string>
+    <string name="rank_column_position">排名</string>
+    <string name="rank_column_player">姓名 / 时间</string>
+    <string name="rank_column_score">分数</string>
+    <string name="rank_column_action">操作</string>
+    <string name="rank_delete">删除</string>
+    <string name="rank_empty_easy">简单难度暂无成绩</string>
+    <string name="rank_empty_normal">普通难度暂无成绩</string>
+    <string name="rank_empty_hard">困难难度暂无成绩</string>
+    <string name="rank_loading">正在读取成绩…</string>
+    <string name="rank_load_failed">暂时无法读取成绩，请重试。</string>
+    <string name="rank_retry">重试</string>
+    <string name="rank_delete_title">删除成绩</string>
+    <string name="rank_delete_message">确定删除“%1$s”的 %2$d 分成绩吗？</string>
+    <string name="rank_delete_description">删除%1$s的%2$d分成绩</string>
+    <string name="rank_delete_failed">删除未成功，成绩仍保留。</string>
+    <string name="rank_cancel">取消</string>
+    <string name="rank_saving">正在保存…</string>
+    <string name="rank_save">保存并查看排行榜</string>
+    <string name="rank_save_failed">暂时无法保存成绩，请重试。</string>
+    <string name="rank_name_hint">输入玩家姓名</string>
+    <string name="rank_name_required">请输入姓名</string>
 </resources>
