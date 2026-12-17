@@ -37,6 +37,9 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
     private GameCore game;
     private AudioSink audioSink;
     private OnGameOverListener gameOverListener;
+    private OnGameStateListener gameStateListener;
+    private int publishedScore = Integer.MIN_VALUE;
+    private boolean publishedGameOver;
     private boolean gameOverNotified;
     private boolean paused = true;
     private String difficulty;
@@ -45,6 +48,19 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
 
     public interface OnGameOverListener {
         void onGameOver(int score);
+    }
+
+    /** Called on the game thread with values only, never mutable game collections. */
+    public interface OnGameStateListener {
+        void onGameState(int score, boolean gameOver);
+    }
+
+    public void setOnGameStateListener(OnGameStateListener listener) {
+        synchronized (stateLock) {
+            gameStateListener = listener;
+            publishedScore = Integer.MIN_VALUE;
+            publishedGameOver = false;
+        }
     }
 
     public void setOnGameOverListener(OnGameOverListener listener) {
@@ -168,6 +184,12 @@ public class MySurfaceView extends SurfaceView implements SurfaceHolder.Callback
                             }
                             int hpBefore = game.heroAircraft.getHp();
                             game.step();
+                            if (gameStateListener != null && (publishedScore != game.score
+                                    || publishedGameOver != game.gameOver)) {
+                                publishedScore = game.score;
+                                publishedGameOver = game.gameOver;
+                                gameStateListener.onGameState(publishedScore, publishedGameOver);
+                            }
                             if (game.gameOver && !gameOverNotified && gameOverListener != null) {
                                 gameOverNotified = true;
                                 gameOverListener.onGameOver(game.score);

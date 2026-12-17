@@ -7,6 +7,8 @@ import android.view.View;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 import edu.hitsz.aircraftwar2026.ranking.RankingActivity;
+import edu.hitsz.aircraftwar2026.online.OnlineLobbyActivity;
+import edu.hitsz.aircraftwar2026.cloud.CloudRankActivity;
 
 public class DifficultyActivity extends AppCompatActivity {
     @Override
@@ -19,6 +21,8 @@ public class DifficultyActivity extends AppCompatActivity {
         findViewById(R.id.button_normal).setOnClickListener(listener);
         findViewById(R.id.button_hard).setOnClickListener(listener);
         findViewById(R.id.button_ranking).setOnClickListener(listener);
+        findViewById(R.id.button_online).setOnClickListener(listener);
+        findViewById(R.id.button_cloud_ranking).setOnClickListener(listener);
     }
 
     private class DifficultyClickListener implements View.OnClickListener {
@@ -31,8 +35,22 @@ public class DifficultyActivity extends AppCompatActivity {
                 startGame("normal");
             } else if (id == R.id.button_hard) {
                 startGame("hard");
+            } else if(id == R.id.button_online){
+                Intent intent = new Intent(
+                        DifficultyActivity.this,
+                        OnlineLobbyActivity.class
+                );
+                SwitchCompat musicSwitch = findViewById(R.id.switch_music);
+                intent.putExtra("music_on", musicSwitch.isChecked());
+                startActivity(intent);
+
+            } else if (id == R.id.button_cloud_ranking) {
+                startActivity(new Intent(DifficultyActivity.this, CloudRankActivity.class));
             } else if (id == R.id.button_ranking) {
-                Intent intent = new Intent(DifficultyActivity.this, RankingActivity.class);
+                Intent intent = new Intent(
+                        DifficultyActivity.this,
+                        RankingActivity.class
+                );
                 intent.putExtra(RankingActivity.EXTRA_DIFFICULTY, "normal");
                 startActivity(intent);
             }

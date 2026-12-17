@@ -42,12 +42,29 @@
         android:gravity="end"
         android:textSize="16sp" />
 
-    <Button
-        android:id="@+id/item_rank_delete"
+    <LinearLayout
+        android:id="@+id/item_rank_actions"
         android:layout_width="72dp"
         android:layout_height="wrap_content"
-        android:minWidth="0dp"
-        android:minHeight="48dp"
-        android:paddingHorizontal="0dp"
-        android:text="@string/rank_delete" />
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/item_rank_upload"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="0dp"
+            android:text="@string/cloud_upload" />
+
+        <Button
+            android:id="@+id/item_rank_delete"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="0dp"
+            android:text="@string/rank_delete" />
+    </LinearLayout>
 </LinearLayout>

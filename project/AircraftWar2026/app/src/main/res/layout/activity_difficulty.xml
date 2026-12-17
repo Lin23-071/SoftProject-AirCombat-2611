@@ -32,11 +32,25 @@
         android:text="@string/difficulty_hard" />
 
     <Button
+        android:id="@+id/button_online"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/open_online" />
+
+    <Button
         android:id="@+id/button_ranking"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="@string/open_ranking" />
+
+    <Button
+        android:id="@+id/button_cloud_ranking"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/open_cloud_ranking" />
 
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/switch_music"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:name=".AircraftWarApplication"
         android:allowBackup="true"
@@ -13,7 +13,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AircraftWar2026">
         <activity
+            android:name=".online.OnlineLobbyActivity"
+            android:exported="false" />
+        <activity
+            android:name=".online.OnlineResultActivity"
+            android:exported="false" />
+        <activity
             android:name=".ranking.RankingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".cloud.CloudRankActivity"
             android:exported="false" />
         <activity
             android:name=".MainActivity"

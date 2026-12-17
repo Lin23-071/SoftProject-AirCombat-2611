@@ -7,6 +7,7 @@ import android.util.Log;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import edu.hitsz.aircraftwar2026.cloud.CloudUploads;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -46,6 +47,12 @@ public final class ScoreEntryViewModel extends AndroidViewModel {
                 busy = false;
                 saved = result;
                 failed = !result;
+                if (result) {
+                    try { CloudUploads.get(getApplication()).uploadIfEnabled(record); }
+                    catch (RuntimeException error) {
+                        Log.w("ScoreEntry", "Cloud upload did not start; local score retained", error);
+                    }
+                }
                 notifyChanged();
             });
         });

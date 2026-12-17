@@ -1,6 +1,7 @@
 package edu.hitsz.aircraftwar2026.ranking;
 
 import android.os.Bundle;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.view.View;
 import android.widget.ListView;
@@ -25,6 +26,9 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowCompat;
 
 import edu.hitsz.aircraftwar2026.R;
+import edu.hitsz.aircraftwar2026.cloud.CloudRankActivity;
+import edu.hitsz.aircraftwar2026.cloud.CloudUploads;
+import edu.hitsz.aircraftwar2026.network.CloudUploadTracker;
 
 /** 页面只依赖 RankingStore；不在 UI 中执行 SQL 或文件读写。 */
 public class RankingActivity extends AppCompatActivity {
@@ -32,6 +36,7 @@ public class RankingActivity extends AppCompatActivity {
     private String difficulty;
     private TextView emptyView;
     private RankAdapter adapter;
+    private CloudUploads uploads;
     private View retry;
     private AlertDialog deleteDialog;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -57,8 +62,11 @@ public class RankingActivity extends AppCompatActivity {
         emptyView = findViewById(R.id.rank_empty);
         ListView listView = findViewById(R.id.rank_list);
         listView.setEmptyView(emptyView);
-        adapter = new RankAdapter(this, this::confirmDelete);
+        uploads = CloudUploads.get(this);
+        adapter = new RankAdapter(this, this::confirmDelete, new UploadActions());
         listView.setAdapter(adapter);
+        uploads.changes().observe(this, ignored -> adapter.notifyDataSetChanged());
+        findViewById(R.id.button_rank_cloud).setOnClickListener(new CloudClickListener());
         retry = findViewById(R.id.button_rank_retry);
         retry.setOnClickListener(new RetryClickListener());
         RadioGroup group = findViewById(R.id.rank_difficulty_group);
@@ -159,6 +167,30 @@ public class RankingActivity extends AppCompatActivity {
             difficulty = checkedId == R.id.rank_easy ? "easy"
                     : checkedId == R.id.rank_hard ? "hard" : "normal";
             loadRanks();
+        }
+    }
+
+    private class UploadActions implements RankAdapter.UploadActions {
+        @Override public void upload(RankRecord record) { uploads.upload(record); }
+        @Override public int label(RankRecord record) {
+            switch (uploads.state(record)) {
+                case UPLOADING: return R.string.cloud_uploading;
+                case UPLOADED: return R.string.cloud_uploaded;
+                case FAILED: return R.string.cloud_upload_retry;
+                default: return R.string.cloud_upload;
+            }
+        }
+        @Override public boolean enabled(RankRecord record) {
+            CloudUploadTracker.State state = uploads.state(record);
+            return state != CloudUploadTracker.State.UPLOADING
+                    && state != CloudUploadTracker.State.UPLOADED;
+        }
+    }
+
+    private class CloudClickListener implements View.OnClickListener {
+        @Override public void onClick(View view) {
+            startActivity(new Intent(RankingActivity.this, CloudRankActivity.class)
+                    .putExtra(EXTRA_DIFFICULTY, difficulty));
         }
     }
 

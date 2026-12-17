@@ -17,14 +17,24 @@ import java.util.Locale;
 
 public final class RankAdapter extends BaseAdapter {
     public interface OnDeleteListener { void onDelete(RankRecord record); }
+    public interface UploadActions {
+        void upload(RankRecord record);
+        int label(RankRecord record);
+        boolean enabled(RankRecord record);
+    }
     private final LayoutInflater inflater;
     private final OnDeleteListener listener;
+    private final UploadActions uploadActions;
     private final List<RankRecord> records = new ArrayList<>();
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
     private boolean busy;
     public RankAdapter(Context context, OnDeleteListener listener) {
+        this(context, listener, null);
+    }
+    public RankAdapter(Context context, OnDeleteListener listener, UploadActions uploadActions) {
         inflater = LayoutInflater.from(context);
         this.listener = listener;
+        this.uploadActions = uploadActions;
     }
     public void replaceRecords(List<RankRecord> values) {
         records.clear();
@@ -50,11 +60,28 @@ public final class RankAdapter extends BaseAdapter {
         holder.score.setText(String.valueOf(record.getScore()));
         convertView.setBackgroundColor(ContextCompat.getColor(parent.getContext(), position == 0
                 ? R.color.rank_first_background : android.R.color.transparent));
-        holder.delete.setEnabled(!busy);
+        holder.actions.setVisibility(listener != null || uploadActions != null ? View.VISIBLE : View.GONE);
+        holder.delete.setVisibility(listener == null ? View.GONE : View.VISIBLE);
+        holder.delete.setEnabled(!busy && listener != null);
         holder.delete.setContentDescription(parent.getContext().getString(
                 R.string.rank_delete_description, record.getPlayerName(), record.getScore()));
-        holder.delete.setOnClickListener(new DeleteClickListener(record));
+        holder.delete.setOnClickListener(listener == null ? null : new DeleteClickListener(record));
+        holder.upload.setVisibility(uploadActions == null ? View.GONE : View.VISIBLE);
+        if (uploadActions != null) {
+            holder.upload.setText(uploadActions.label(record));
+            holder.upload.setEnabled(!busy && uploadActions.enabled(record));
+            holder.upload.setOnClickListener(new UploadClickListener(record));
+        } else {
+            holder.upload.setOnClickListener(null);
+        }
         return convertView;
+    }
+    private class UploadClickListener implements View.OnClickListener {
+        private final RankRecord record;
+        UploadClickListener(RankRecord record) { this.record = record; }
+        @Override public void onClick(View view) {
+            if (!busy && uploadActions.enabled(record)) uploadActions.upload(record);
+        }
     }
     private class DeleteClickListener implements View.OnClickListener {
         private final RankRecord record;
@@ -63,13 +90,16 @@ public final class RankAdapter extends BaseAdapter {
     }
     private static class Holder {
         final TextView position, name, date, score;
-        final Button delete;
+        final Button delete, upload;
+        final View actions;
         Holder(View view) {
             position = view.findViewById(R.id.item_rank_position);
             name = view.findViewById(R.id.item_rank_name);
             date = view.findViewById(R.id.item_rank_date);
             score = view.findViewById(R.id.item_rank_score);
             delete = view.findViewById(R.id.item_rank_delete);
+            upload = view.findViewById(R.id.item_rank_upload);
+            actions = view.findViewById(R.id.item_rank_actions);
         }
     }
 }
