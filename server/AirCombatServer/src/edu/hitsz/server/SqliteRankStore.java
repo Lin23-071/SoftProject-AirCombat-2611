@@ -1,5 +1,9 @@
 package edu.hitsz.server;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -18,6 +22,14 @@ public final class SqliteRankStore implements RankStore {
             Class.forName("org.sqlite.JDBC");
         } catch (ClassNotFoundException error) {
             throw new IllegalStateException("缺少 sqlite-jdbc 驱动，请用 -cp 带上驱动 jar 或改用 --store file", error);
+        }
+        Path database = Paths.get(dbPath);
+        if (database.getParent() != null) {
+            try {
+                Files.createDirectories(database.getParent());
+            } catch (IOException error) {
+                throw new IllegalStateException("无法创建服务端数据目录：" + error.getMessage(), error);
+            }
         }
         this.url = "jdbc:sqlite:" + dbPath;
         try (Connection connection = DriverManager.getConnection(url);
