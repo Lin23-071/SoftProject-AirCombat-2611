@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 静态联机大厅：服务器地址、连通检查、建房入房和准备；控件状态由 OnlineLobbyActivity 根据 LobbySession 更新。 -->
+
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_marginBottom="24dp"
+            android:text="@string/open_online"
+            android:textSize="24sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/online_host_label" />
+
+        <!-- 模拟器访问电脑使用 10.0.2.2；真机应填写电脑的局域网地址。 -->
+        <EditText
+            android:id="@+id/input_server_host"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:inputType="textUri"
+            android:maxLines="1"
+            android:hint="@string/online_host_label"
+            android:text="@string/online_default_host" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/online_port_label" />
+
+        <EditText
+            android:id="@+id/input_server_port"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:inputType="number"
+            android:maxLines="1"
+            android:hint="@string/online_port_label"
+            android:text="@string/online_default_port" />
+
+        <!-- 只发起建连，网络读写在后台；建连成功后才启用后续操作。 -->
+        <Button
+            android:id="@+id/button_connect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/online_connect" />
+
+        <!-- 手动 PING 连通检查，与自动心跳及房间准备相互独立。 -->
+        <Button
+            android:id="@+id/button_send_test"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:enabled="false"
+            android:text="@string/online_send_test" />
+
+        <TextView
+            android:id="@+id/text_connection_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/online_status_idle" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/online_room_title"
+            android:textSize="20sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/online_room_difficulty" />
+
+        <RadioGroup
+            android:id="@+id/group_online_difficulty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checkedButton="@id/radio_online_normal"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/radio_online_easy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/difficulty_easy" />
+
+            <RadioButton
+                android:id="@+id/radio_online_normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/difficulty_normal" />
+
+            <RadioButton
+                android:id="@+id/radio_online_hard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/difficulty_hard" />
+        </RadioGroup>
+
+        <!-- 点击后等待 ROOM_STATE 确认，客户端不自行生成正式房间身份。 -->
+        <Button
+            android:id="@+id/button_create_room"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/online_create_room" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:labelFor="@id/input_room_code"
+            android:text="@string/online_room_code" />
+
+        <!-- 加入现有房间时输入服务端生成的房间号。 -->
+        <EditText
+            android:id="@+id/input_room_code"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:inputType="text|textNoSuggestions"
+            android:singleLine="true"
+            android:hint="@string/online_room_code" />
+
+        <Button
+            android:id="@+id/button_join_room"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="@string/online_join_room" />
+
+        <TextView
+            android:id="@+id/text_room_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/online_no_room" />
+
+        <!-- 服务端确认准备状态后才能认为自己已经准备，不能连续重复提交。 -->
+        <Button
+            android:id="@+id/button_room_ready"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:enabled="false"
+            android:text="@string/online_ready" />
+
+        <Button
+            android:id="@+id/button_online_back"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/return_to_difficulty" />
+
+    </LinearLayout>
+
+</ScrollView>

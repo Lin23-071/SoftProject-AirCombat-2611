@@ -17,15 +17,18 @@ import java.util.List;
  *
  * @author Q（林巧）
  */
+// 职责：SQLite 存储实现：用 ContentValues 写入、Cursor 查询、参数化条件删除；记录 ID 主键实现同一局重复保存不重复插入。
 public class SQLiteScoreDao implements ScoreDao {
 
     private final RankDbHelper helper;
 
+    // 使用传入 Context 创建数据库辅助类，实际打开数据库发生在读写方法中。
     public SQLiteScoreDao(Context context) {
         if (context == null) throw new IllegalArgumentException("context == null");
         this.helper = new RankDbHelper(context);
     }
 
+    // 把记录封装成 ContentValues 插入，主键冲突时检查原 ID 已存在以支持重试防重。
     @Override
     public boolean addScore(PlayerScore record) {
         if (record == null) return false;
@@ -42,6 +45,7 @@ public class SQLiteScoreDao implements ScoreDao {
         return rowId != -1 || exists(record.getRecordId());
     }
 
+    // 按难度参数化查询并按约定排序，将 Cursor 每一行还原为 PlayerScore；用完自动关闭。
     @Override
     public List<PlayerScore> getAllScores(String difficulty) {
         SQLiteDatabase db = helper.getReadableDatabase();
@@ -67,6 +71,7 @@ public class SQLiteScoreDao implements ScoreDao {
         return result;
     }
 
+    // 按 record_id 参数化删除，返回是否确实删到记录。
     @Override
     public boolean deleteScore(String recordId) {
         SQLiteDatabase db = helper.getWritableDatabase();
@@ -75,6 +80,7 @@ public class SQLiteScoreDao implements ScoreDao {
                 RankDbHelper.COL_RECORD_ID + "=?", new String[]{recordId}) > 0;
     }
 
+    // 检查给定记录 ID 是否已在数据库中，用于判断重复插入是不是已经保存成功。
     private boolean exists(String recordId) {
         SQLiteDatabase db = helper.getReadableDatabase();
         try (Cursor cursor = db.query(RankDbHelper.TABLE_SCORES,

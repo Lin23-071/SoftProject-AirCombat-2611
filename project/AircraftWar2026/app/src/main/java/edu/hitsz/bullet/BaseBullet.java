@@ -9,15 +9,18 @@ import edu.hitsz.basic.AbstractFlyingObject;
  * 子弹基类
  * @author hitsz
  */
+// 职责：子弹基类：在飞行物的位置、速度之外增加伤害值，并负责移动后的出界失效。
 public abstract class BaseBullet extends AbstractFlyingObject {
 
     private int power = 0;
 
+    // 初始化子弹位置、速度和伤害值，碰撞后由 GameCore 读取伤害。
     public BaseBullet(int locationX, int locationY, int speedX, int speedY, int power) {
         super(locationX, locationY, speedX, speedY);
         this.power = power;
     }
 
+    // 执行位移并判断是否越过场地边界，越界后标记失效等待清理。
     @Override
     public void forward() {
         super.forward();
@@ -37,6 +40,7 @@ public abstract class BaseBullet extends AbstractFlyingObject {
         }
     }
 
+    // 读取命中时扣除的血量数值。
     public int getPower() {
         return power;
     }

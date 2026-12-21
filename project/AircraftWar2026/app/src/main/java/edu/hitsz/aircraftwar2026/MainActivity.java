@@ -19,6 +19,7 @@ import edu.hitsz.aircraftwar2026.ranking.RankingActivity;
 import edu.hitsz.aircraftwar2026.ranking.ScoreEntryViewModel;
 import edu.hitsz.aircraftwar2026.music.MusicManager;
 
+// 职责：单机游戏页的协调者：接收参数、连接 MySurfaceView 和音频模块，通过主线程 Handler 接收结束消息，再录名并调用成绩保存流程。游戏规则不在本类实现。
 public class MainActivity extends AppCompatActivity {
     private static final int GAME_OVER = 1;
     private Integer finalScore;
@@ -34,6 +35,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean rankingOpened;
 
     private final Handler gameHandler = new Handler(Looper.getMainLooper()) {
+        // UI 主线程接收游戏结束消息，保存最终分数并在页面可见时显示录名弹窗。
         @Override
         public void handleMessage(@NonNull Message message) {
             if (message.what == GAME_OVER && finalScore == null) {
@@ -45,6 +47,7 @@ public class MainActivity extends AppCompatActivity {
         }
     };
 
+    // 接收 Intent 的难度及音乐开关，初始化游戏视图、音频与成绩 ViewModel，绑定结束通知。
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -81,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    // 恢复游戏和前台音频，并补显示之前延迟的结束弹窗或保存后跳转。
     @Override
     protected void onResume() {
         super.onResume();
@@ -96,6 +100,7 @@ public class MainActivity extends AppCompatActivity {
         openRankingIfSaved();
     }
 
+    // 暂停游戏和音频，禁止后台弹窗或页面跳转。
     @Override
     protected void onPause() {
         isResumed = false;
@@ -104,6 +109,7 @@ public class MainActivity extends AppCompatActivity {
         super.onPause();
     }
 
+    // 只有页面已恢复且本局结束才显示录名弹窗；复用 ViewModel 状态，不重复创建本局成绩。
     private void showGameOverIfReady() {
         if (!isResumed || finalScore == null || gameOverDialog != null
                 || isFinishing() || isDestroyed()) {
@@ -124,7 +130,9 @@ public class MainActivity extends AppCompatActivity {
         updateSaveState();
     }
 
+    // 职责：录名保存监听：验证姓名后交给 ScoreEntryViewModel；具体保存不在 UI 点击回调内执行。
     private class SaveClickListener implements View.OnClickListener {
+        // 录名保存监听：验证姓名后交给 ScoreEntryViewModel；具体保存不在 UI 点击回调内执行。
         @Override public void onClick(View view) {
             String name = nameInput.getText().toString().trim();
             if (name.isEmpty()) { nameInput.setError(getString(R.string.rank_name_required)); return; }
@@ -133,6 +141,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // 把保存中、失败和成功状态反映到录名弹窗，阻止重复保存。
     private void updateSaveState() {
         if (gameOverDialog == null) return;
         boolean busy = scoreEntry.busy();
@@ -145,6 +154,7 @@ public class MainActivity extends AppCompatActivity {
                 .setVisibility(scoreEntry.failed() ? View.VISIBLE : View.GONE);
     }
 
+    // 本地成绩成功保存后进入对应难度的排行榜，并防止重复跳转。
     private void openRankingIfSaved() {
         if (!isResumed || destroyed || rankingOpened || !scoreEntry.saved()) return;
         rankingOpened = true;
@@ -154,6 +164,7 @@ public class MainActivity extends AppCompatActivity {
         finish();
     }
 
+    // 把当前姓名等需要恢复的页面状态保存下来。
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
         if (finalScore != null) {
             if (nameInput != null) scoreEntry.setName(nameInput.getText().toString());
@@ -165,6 +176,7 @@ public class MainActivity extends AppCompatActivity {
         super.onSaveInstanceState(outState);
     }
 
+    // 移除游戏回调与 Handler 消息，释放音频并清理弹窗，避免旧页面被异步回调引用。
     @Override
     protected void onDestroy() {
         destroyed = true;

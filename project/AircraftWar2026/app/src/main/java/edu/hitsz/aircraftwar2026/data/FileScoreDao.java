@@ -18,15 +18,18 @@ import java.util.List;
  *
  * @author Q（林巧）
  */
+// 职责：文件存储实现：在应用私有目录读写 JSON，按记录 ID 防重并按难度查询；保留作文件阶段对照，正常接线由工厂决定。
 public class FileScoreDao implements ScoreDao {
 
     private final File file;
 
+    // 保存文件位置，后续按需读取和写入；构造时不会清空或创建成绩文件。
     public FileScoreDao(File file) {
         if (file == null) throw new IllegalArgumentException("file == null");
         this.file = file;
     }
 
+    // 先读全量记录，按 recordId 防重后追加并写回；同一局重试视为已保存。
     @Override
     public synchronized boolean addScore(PlayerScore record) {
         if (record == null) return false;
@@ -41,6 +44,7 @@ public class FileScoreDao implements ScoreDao {
         return true;
     }
 
+    // 读取文件，筛选难度并按 PlayerScore 的排序口径返回。
     @Override
     public synchronized List<PlayerScore> getAllScores(String difficulty) {
         List<PlayerScore> result = new ArrayList<>();
@@ -51,6 +55,7 @@ public class FileScoreDao implements ScoreDao {
         return result;
     }
 
+    // 按稳定记录 ID 删除，确实移除后才写回文件。
     @Override
     public synchronized boolean deleteScore(String recordId) {
         List<PlayerScore> all = readAll();
@@ -59,6 +64,7 @@ public class FileScoreDao implements ScoreDao {
         return removed;
     }
 
+    // 读取 UTF-8 JSON 并解码；文件不存在视为空，真正读错则抛异常。
     private List<PlayerScore> readAll() {
         if (!file.exists()) return new ArrayList<>();
         try {
@@ -70,6 +76,7 @@ public class FileScoreDao implements ScoreDao {
         }
     }
 
+    // 确保私有目录存在，将完整记录列表编码后写入文件；写失败向上报告。
     private void writeAll(List<PlayerScore> records) {
         try {
             File parent = file.getParentFile();

@@ -15,8 +15,10 @@ import edu.hitsz.dao.ScoreDao;
  *
  * @author Q（林巧）
  */
+// 职责：应用进程的初始化入口：注册排行榜存储工厂，把页面的 RankingStore 端口接到 Q 的实际数据层。
 public final class AircraftWarApplication extends Application {
 
+    // 应用启动时安装排行榜工厂，将 RankingStoreAdapter 接到 ScoreDaoFactory 提供的实际存储。
     @Override
     public void onCreate() {
         super.onCreate();

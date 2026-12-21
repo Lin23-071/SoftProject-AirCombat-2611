@@ -13,6 +13,7 @@ import java.util.UUID;
  *
  * @author Q（林巧）
  */
+// 职责：数据层的一条成绩：保存记录 ID、姓名、分数、难度和时间，并定义排序。它是数据对象，真正读写文件或数据库的是 ScoreDao 实现。
 public class PlayerScore implements Comparable<PlayerScore> {
 
     private static final DateTimeFormatter DATE_FORMAT =
@@ -24,6 +25,7 @@ public class PlayerScore implements Comparable<PlayerScore> {
     private final String difficulty;
     private final long playedAt;
 
+    // 创建数据层成绩对象；记录 ID 与时间用于防重、查询和稳定排序。
     public PlayerScore(String recordId, String playerName, int score, String difficulty, long playedAt) {
         if (recordId == null || recordId.trim().isEmpty()) {
             throw new IllegalArgumentException("recordId must not be empty");
@@ -48,40 +50,49 @@ public class PlayerScore implements Comparable<PlayerScore> {
     }
 
     /** 便捷构造：自动生成 recordId 与完成时间，供真实对局和开发测试使用。 */
+    // 创建数据层成绩对象；记录 ID 与时间用于防重、查询和稳定排序。
     public PlayerScore(String playerName, int score, String difficulty) {
         this(UUID.randomUUID().toString(), playerName, score, difficulty, System.currentTimeMillis());
     }
 
+    // 读取稳定记录 ID；保存重试与删除都依据它，而不依赖姓名或列表名次。
     public String getRecordId() {
         return recordId;
     }
 
+    // 读取玩家姓名，只作为展示字段，不作为成绩身份。
     public String getPlayerName() {
         return playerName;
     }
 
+    // 读取该局最终分数。
     public int getScore() {
         return score;
     }
 
+    // 读取该局难度，供分类查询与上传使用。
     public String getDifficulty() {
         return difficulty;
     }
 
+    // 读取该局毫秒时间戳，参与同分排序。
     public long getPlayedAt() {
         return playedAt;
     }
 
     /** 日期文字由 playedAt 格式化，不另存一个时间源。 */
+    // 将记录时间转换为日期表示，供兼容展示使用。
     public String getDate() {
         return DATE_FORMAT.format(Instant.ofEpochMilli(playedAt).atZone(ZoneId.systemDefault()));
     }
 
+    // 生成该成绩的文本表示，供显示或调试。
     @Override
     public String toString() {
         return String.format("%-10s %-8d %s", playerName, score, getDate());
     }
 
+    // 按分数降序、时间及记录 ID 的约定比较，保证同分记录排序稳定。
     @Override
     public int compareTo(PlayerScore other) {
         int byScore = Integer.compare(other.score, this.score);

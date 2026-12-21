@@ -1,3 +1,4 @@
+<!-- 应用启动图标的前景矢量资源，不参与飞机游戏绘制。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"

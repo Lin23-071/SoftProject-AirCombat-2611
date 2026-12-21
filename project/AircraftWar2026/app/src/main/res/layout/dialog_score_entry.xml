@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 单机结束弹窗的静态内容：最终得分、姓名输入和错误提示；弹窗按钮与保存状态由 MainActivity 管理。 -->
+
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

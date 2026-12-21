@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 单机游戏静态布局：MySurfaceView 负责游戏运行与绘制，MainActivity 负责结束通知和录名。 -->
+
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/game_container"
     android:layout_width="match_parent"

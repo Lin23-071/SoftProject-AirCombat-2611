@@ -32,6 +32,7 @@ import java.util.List;
  * 去掉 Swing 绘制、定时器和弹窗；音频只发事件，Android API 留给 music 包。
  * 绘制层（MySurfaceView）只读这里的 enemyAircrafts / heroBullets / enemyBullets / score。
  */
+// 职责：游戏逻辑中心：每次 step 按生成、射击、移动、碰撞、清理、结束判断推进一帧。只管理规则与状态，不绘制页面、不操作网络。MySurfaceView 的游戏线程调用它。
 public class GameCore {
     public static final int STEP_MILLIS = 40;
     private static final int BOSS_BASE_HP = 500;
@@ -49,10 +50,12 @@ public class GameCore {
     /** 可选音频事件接收端；未接时游戏逻辑照常运行（单测无需 Android 环境）。 */
     private AudioSink audioSink;
 
+    // 绑定可选音频事件端口；逻辑层只发事件，不直接调用 Android 播放器。
     public void setAudioSink(AudioSink sink) {
         this.audioSink = sink;
     }
 
+    // 有接收端时转发音频事件，没有接入音频也不影响游戏。
     private void emit(AudioCue cue) {
         if (audioSink != null) audioSink.cue(cue);
     }
@@ -64,12 +67,14 @@ public class GameCore {
     private boolean bossSpawned = false;
     private int bossSpawnCount = 0;
 
+    // 保存本局难度、设置生成参数并创建英雄机；开始运行要由绘制线程继续调用 step。
     public GameCore(String difficulty) {
         this.difficulty = difficulty;
         initDifficultyParams();
         this.heroAircraft = new HeroAircraft();
     }
 
+    // 按难度设置敌机上限、生成周期和 Boss 出现分数；简单难度基本不触发 Boss。
     private void initDifficultyParams() {
         switch (difficulty) {
             case "easy":
@@ -90,6 +95,7 @@ public class GameCore {
     }
 
     /** 对应 BaseGame.action() 的一次 tick，由 SurfaceView 绘制线程调用。 */
+    // 一次逻辑帧：更新限时效果，再生成、射击、移动、碰撞、清理并判断结束；游戏结束后不再推进。
     public void step() {
         if (gameOver) return;
         heroAircraft.updatePowerUp(STEP_MILLIS);
@@ -108,6 +114,7 @@ public class GameCore {
         updateDifficultyProgression();
     }
 
+    // 按帧计数控制生成间隔并限制数量，用随机值选择具体工厂创建敌机。
     private void generateEnemy() {
         enemySpawnCounter++;
         if (enemySpawnCounter < enemySpawnCycle) return;
@@ -125,6 +132,7 @@ public class GameCore {
         enemyAircrafts.add(factory.createEnemy(x, y));
     }
 
+    // 达到分数且当前未生成 Boss 时创建，配置本轮血量并发出 Boss 出现音频事件。
     private void generateBoss() {
         if (bossSpawned || score < bossScoreThreshold) return;
         int bossHp = BOSS_BASE_HP + bossSpawnCount * 100;
@@ -135,6 +143,7 @@ public class GameCore {
         emit(AudioCue.BOSS_APPEAR);
     }
 
+    // 调用英雄机和敌机的射击策略，把返回子弹加入各自阵营集合；射击周期由飞机控制。
     private void shootAction() {
         List<BaseBullet> shots = heroAircraft.shoot();
         if (shots != null && !shots.isEmpty()) heroBullets.addAll(shots);
@@ -144,11 +153,13 @@ public class GameCore {
         }
     }
 
+    // 推进双方子弹位置，子弹类自行标记出界。
     private void bulletsMoveAction() {
         for (BaseBullet b : heroBullets) b.forward();
         for (BaseBullet b : enemyBullets) b.forward();
     }
 
+    // 推进道具并把离开下边界的道具标为失效。
     private void propsMoveAction() {
         for (BaseProp p : props) {
             p.forward();
@@ -156,13 +167,16 @@ public class GameCore {
         }
     }
 
+    // 推进敌机位置，英雄机由触摸移动而不在这里自动运动。
     private void aircraftsMoveAction() {
         for (AbstractAircraft e : enemyAircrafts) e.forward();
     }
 
     /** 碰撞、掉落与计分；死亡后不再处理本帧的拾取。 */
+    // 依次处理敌弹打英雄、我方子弹打敌机、撞机及拾取；击杀计分、道具掉落和事件通知在同一游戏线程完成。
     private void crashCheckAction() {
         if (heroAircraft.notValid()) return;
+        // 碰撞阶段 1：敌弹命中英雄；立即消耗子弹，英雄死亡后本帧不再继续拾取道具。
         for (BaseBullet bullet : enemyBullets) {
             if (bullet.notValid()) continue;
             if (heroAircraft.crash(bullet)) {
@@ -172,6 +186,7 @@ public class GameCore {
                 if (heroAircraft.notValid()) return;
             }
         }
+        // 碰撞阶段 2：我方子弹命中敌机；击毁时加分、掉落、发音频事件，并停止同一子弹继续命中。
         for (BaseBullet bullet : heroBullets) {
             if (bullet.notValid()) continue;
             for (AbstractAircraft enemy : enemyAircrafts) {
@@ -194,6 +209,7 @@ public class GameCore {
                 }
             }
         }
+        // 碰撞阶段 3：英雄与有效敌机直接相撞，当前规则使英雄死亡。
         for (AbstractAircraft enemy : enemyAircrafts) {
             if (!enemy.notValid() && enemy.crash(heroAircraft)) {
                 enemy.vanish();
@@ -202,6 +218,7 @@ public class GameCore {
             }
         }
         enemyAircrafts.removeIf(AbstractFlyingObject::notValid);
+        // 碰撞阶段 4：只对有效且与英雄相交的道具应用效果，拾取后标为失效。
         for (BaseProp prop : props) {
             if (prop.notValid() || !heroAircraft.crash(prop)) continue;
             if (prop instanceof PropSubject) {
@@ -235,6 +252,7 @@ public class GameCore {
         }
     }
 
+    // 把触摸转换后的逻辑坐标夹在合法范围内，按飞机半宽高保证整架飞机不越出边界。
     public void moveHeroTo(float x, float y) {
         if (gameOver) return;
         int halfWidth = (heroAircraft.getWidth() + 1) / 2;
@@ -244,6 +262,7 @@ public class GameCore {
                 Math.max(halfHeight, Math.min(y, GameBounds.HEIGHT - halfHeight)));
     }
 
+    // 统一移除已经失效的子弹、敌机和道具，防止继续绘制或重复碰撞。
     private void postProcessAction() {
         enemyBullets.removeIf(AbstractFlyingObject::notValid);
         heroBullets.removeIf(AbstractFlyingObject::notValid);
@@ -251,6 +270,7 @@ public class GameCore {
         props.removeIf(AbstractFlyingObject::notValid);
     }
 
+    // 英雄机死亡时只设置一次 gameOver，清理强化状态并发出结束音效事件。
     private void checkResultAction() {
         if ((heroAircraft.notValid() || heroAircraft.getHp() <= 0) && !gameOver) {
             gameOver = true;
@@ -259,6 +279,7 @@ public class GameCore {
         }
     }
 
+    // 困难难度达到指定分数后缩短敌机生成周期，并保留最小周期。
     private void updateDifficultyProgression() {
         if ("hard".equals(difficulty) && score >= 1000) {
             enemySpawnCycle = Math.max(8, enemySpawnCycle - 1);

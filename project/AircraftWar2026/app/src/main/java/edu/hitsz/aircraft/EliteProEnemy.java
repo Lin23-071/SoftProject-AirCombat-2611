@@ -12,8 +12,10 @@ import edu.hitsz.strategy.*;
  * 掉落："blood", "fire", "superfire", "bomb", "freeze"
  */
 
+// 职责：王牌敌机：配置特殊战斗属性及冰冻行为；炸弹扣血等共同事件在 AbstractEnemy 中处理。
 public class EliteProEnemy extends AbstractEnemy {
 
+    // 初始化王牌敌机，并配置其特殊冰冻限制和弹道。
     public EliteProEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score) {
         super(locationX, locationY, speedX, speedY, hp, score);
 
@@ -26,6 +28,7 @@ public class EliteProEnemy extends AbstractEnemy {
         setFreezeSlowsMovement(true);
     }
 
+    // 按本类的运动与边界规则推进；共同的冰冻限制由敌机基类处理。
     @Override
     public void forward() {
         super.forward();
@@ -35,6 +38,7 @@ public class EliteProEnemy extends AbstractEnemy {
         }
     }
 
+    // 返回本类击毁后可能掉落的道具类型；GameCore 根据返回值调用道具工厂。
     @Override
     public String dropProp() {
         if (Math.random() < 0.4) {

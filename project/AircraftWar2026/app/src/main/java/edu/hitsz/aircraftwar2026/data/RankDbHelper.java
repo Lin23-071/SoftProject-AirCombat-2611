@@ -10,6 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper;
  *
  * @author Q（林巧）
  */
+// 职责：本地 rank.db 的建库与升级入口：定义 scores 表、主键、列名和排序 SQL。数据库在应用私有目录，由 SQLiteOpenHelper 管理。
 public class RankDbHelper extends SQLiteOpenHelper {
 
     public static final String DB_NAME = "rank.db";
@@ -31,15 +32,18 @@ public class RankDbHelper extends SQLiteOpenHelper {
 
     static final String ORDER_BY = COL_SCORE + " DESC, " + COL_PLAYED_AT + " ASC, " + COL_RECORD_ID + " ASC";
 
+    // 以 Application Context 配置 rank.db 与版本号，具体建表交给 onCreate。
     public RankDbHelper(Context context) {
         super(context.getApplicationContext(), DB_NAME, null, DB_VERSION);
     }
 
+    // 数据库第一次创建时执行建表 SQL，不是每次打开页面都重建。
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL(CREATE_TABLE_SQL);
     }
 
+    // 预留保留历史记录的升级迁移入口；当前版本尚不需要迁移操作。
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         // 历史成绩必须保留：后续加字段在这里写 ALTER TABLE 迁移，不照搬课件的删表重建。

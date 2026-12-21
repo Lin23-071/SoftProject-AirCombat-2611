@@ -16,15 +16,18 @@ import java.util.List;
  *
  * @author Q（林巧）
  */
+// 职责：页面与数据层之间的适配器：把 RankRecord 与 PlayerScore 相互转换，委托 ScoreDao 真正读写；异常交给调用方显示失败。
 public final class RankingStoreAdapter implements RankingStore {
 
     private final ScoreDao dao;
 
+    // 接入实际 ScoreDao；页面访问 RankingStore 时由本类完成对象转换与转发。
     public RankingStoreAdapter(ScoreDao dao) {
         if (dao == null) throw new IllegalArgumentException("dao == null");
         this.dao = dao;
     }
 
+    // 委托 DAO 查询，将 PlayerScore 转成页面 RankRecord 后按页面排序返回。
     @Override
     public List<RankRecord> getAllScores(String difficulty) {
         List<PlayerScore> records = dao.getAllScores(difficulty);
@@ -43,6 +46,7 @@ public final class RankingStoreAdapter implements RankingStore {
         return result;
     }
 
+    // 把页面 RankRecord 转为 PlayerScore，再委托 DAO 持久化。
     @Override
     public boolean addScore(RankRecord record) {
         if (record == null) return false;
@@ -55,6 +59,7 @@ public final class RankingStoreAdapter implements RankingStore {
         ));
     }
 
+    // 原样传递记录 ID 给 DAO，页面不需要知道 SQL 或文件实现。
     @Override
     public boolean deleteScore(String recordId) {
         return dao.deleteScore(recordId);

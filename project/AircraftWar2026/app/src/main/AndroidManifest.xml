@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 应用清单：声明联网权限、Application 接线入口和各个 Activity；只有 DifficultyActivity 是桌面启动页。 -->
+
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-
+    <!-- Socket 与 HTTP 都需要 INTERNET；此权限不是运行时弹窗申请的危险权限。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Application 先注册实际存储工厂，Activity 再通过 RankingStores 获取本地存储。 -->
     <application
         android:name=".AircraftWarApplication"
         android:allowBackup="true"
@@ -13,7 +17,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AircraftWar2026">
         <activity
+            android:name=".online.OnlineLobbyActivity"
+            android:exported="false" />
+        <activity
+            android:name=".online.OnlineResultActivity"
+            android:exported="false" />
+        <activity
             android:name=".ranking.RankingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".cloud.CloudRankActivity"
             android:exported="false" />
         <activity
             android:name=".MainActivity"

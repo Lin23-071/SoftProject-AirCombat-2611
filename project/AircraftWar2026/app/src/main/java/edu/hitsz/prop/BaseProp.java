@@ -16,6 +16,7 @@ import edu.hitsz.basic.AbstractFlyingObject;
  *
  * @author 023
  */
+// 职责：道具基类：复用飞行物运动和碰撞，约定拾取时调用 effect。何时拾取和移除由 GameCore 管理。
 public abstract class BaseProp extends AbstractFlyingObject {
 
     /**
@@ -25,6 +26,7 @@ public abstract class BaseProp extends AbstractFlyingObject {
      * @param speedX X 方向速度
      * @param speedY Y 方向速度
      */
+    // 初始化道具位置、下落速度等共同飞行物状态。
     public BaseProp(int locationX, int locationY, int speedX, int speedY) {
         super(locationX, locationY, speedX, speedY);
     }
@@ -35,5 +37,6 @@ public abstract class BaseProp extends AbstractFlyingObject {
      *
      * @param hero 英雄机对象
      */
+    // 约定道具拾取后的效果入口，由具体道具实现。
     public abstract void effect(HeroAircraft hero);
 }
