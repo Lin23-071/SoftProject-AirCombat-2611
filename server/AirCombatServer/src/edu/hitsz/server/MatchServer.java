@@ -33,6 +33,9 @@ public final class MatchServer {
     /** Line-oriented protocol entry point; also used directly by the self-test. */
     public synchronized void onLine(Session session, String line) {
         session.touch();
+        if (!sessions.contains(session)) {
+            sessions.add(session);
+        }
         Map<String, Object> packet;
         Map<String, Object> payload;
         String type;
@@ -194,7 +197,6 @@ public final class MatchServer {
         for (Session other : room.others(session.playerId())) {
             other.send(Packets.abort(room, reason));
             sessionRooms.remove(other);
-            sessions.remove(other);
         }
     }
 
@@ -214,6 +216,10 @@ public final class MatchServer {
                     }
                 }
                 for (Session session : stale) {
+                    Room room = sessionRooms.get(session);
+                    if (room != null) {
+                        session.send(Packets.abort(room, "心跳超时"));
+                    }
                     disconnect(session, "心跳超时");
                     session.close();
                 }

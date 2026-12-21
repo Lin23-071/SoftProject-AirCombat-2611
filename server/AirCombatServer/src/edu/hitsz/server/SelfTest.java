@@ -27,7 +27,9 @@ public final class SelfTest {
         testRankRecord();
         testFileStore();
         testMatchProtocol();
+        testProtocolEdges();
         testCloudHttp();
+        testCloudHttpServerError();
         System.out.println("SELF-TEST OK: " + checks + " checks passed");
     }
 
@@ -61,7 +63,7 @@ public final class SelfTest {
         final List<String> lines = new ArrayList<>();
 
         @Override
-        public void send(String line) {
+        public synchronized void send(String line) {
             lines.add(line);
         }
 
@@ -69,11 +71,11 @@ public final class SelfTest {
         public void close() {
         }
 
-        String last() {
+        synchronized String last() {
             return lines.get(lines.size() - 1);
         }
 
-        int count(String type) {
+        synchronized int count(String type) {
             int result = 0;
             for (String line : lines) {
                 if (type.equals(packet(line).get("type"))) {
@@ -83,7 +85,7 @@ public final class SelfTest {
             return result;
         }
 
-        String ofType(String type) {
+        synchronized String ofType(String type) {
             for (int i = lines.size() - 1; i >= 0; i--) {
                 if (type.equals(packet(lines.get(i)).get("type"))) {
                     return lines.get(i);
@@ -276,6 +278,82 @@ public final class SelfTest {
                 "同分平局 winner_id 为 null");
     }
 
+    private static Map<String, Object> difficulty(String value) {
+        Map<String, Object> payload = Json.map();
+        payload.put("difficulty", value);
+        return payload;
+    }
+
+    private static String errorCode(String line) {
+        return (String) Json.object(packet(line).get("payload")).get("code");
+    }
+
+    private static void testProtocolEdges() throws Exception {
+        MatchServer server = new MatchServer();
+        Recorder ra = new Recorder();
+        Session a = new Session(ra);
+        server.onLine(a, "not-json");
+        check("ERROR".equals(packet(ra.last()).get("type")) && "BAD_PACKET".equals(errorCode(ra.last())),
+                "非法 JSON 回 ERROR/BAD_PACKET 而非崩溃");
+        server.onLine(a, request("CREATE_ROOM", "bad-diff", difficulty("hell")));
+        check("BAD_REQUEST".equals(errorCode(ra.last()))
+                && "bad-diff".equals(packet(ra.last()).get("request_id")), "非法难度回显 request_id");
+        server.onLine(a, request("CREATE_ROOM", "c1", difficulty("easy")));
+        String roomCode = (String) packet(ra.last()).get("room_code");
+
+        Recorder rb = new Recorder();
+        Session b = new Session(rb);
+        Map<String, Object> wrongDifficulty = Json.map();
+        wrongDifficulty.put("room_code", roomCode);
+        wrongDifficulty.put("difficulty", "hard");
+        server.onLine(b, request("JOIN_ROOM", "j-wrong", wrongDifficulty));
+        check("ERROR".equals(packet(rb.last()).get("type"))
+                && "BAD_REQUEST".equals(errorCode(rb.last())), "加入难度不符被拒绝");
+        check(Json.object(packet(rb.last()).get("payload")).get("message").toString().contains("难度"),
+                "错误信息可定位");
+
+        Map<String, Object> rightJoin = Json.map();
+        rightJoin.put("room_code", roomCode);
+        rightJoin.put("difficulty", "easy");
+        server.onLine(b, request("JOIN_ROOM", "j-ok", rightJoin));
+        Recorder rc = new Recorder();
+        Session c = new Session(rc);
+        server.onLine(c, request("JOIN_ROOM", "j-full", rightJoin));
+        check("ERROR".equals(packet(rc.last()).get("type")), "第三人加入被拒绝（房间满）");
+
+        server.onLine(a, request("PING", "ping-1", Json.map()));
+        check("PONG".equals(packet(ra.last()).get("type"))
+                && "ping-1".equals(packet(ra.last()).get("request_id")), "PING/PONG 回显");
+        server.onLine(a, request("UNKNOWN_TYPE", "u1", Json.map()));
+        check("UNSUPPORTED".equals(errorCode(ra.last())), "未知消息类型回 UNSUPPORTED");
+
+        MatchServer timed = new MatchServer();
+        Recorder rd = new Recorder();
+        Recorder re = new Recorder();
+        Session d = new Session(rd);
+        Session e = new Session(re);
+        timed.onLine(d, request("CREATE_ROOM", "t1", difficulty("normal")));
+        String timedRoom = (String) packet(rd.last()).get("room_code");
+        Map<String, Object> timedJoin = Json.map();
+        timedJoin.put("room_code", timedRoom);
+        timedJoin.put("difficulty", "normal");
+        timed.onLine(e, request("JOIN_ROOM", "t2", timedJoin));
+        timed.startWatchdog(150);
+        long deadline = System.currentTimeMillis() + 5000;
+        while ((rd.count("ABORT") == 0 || re.count("ABORT") == 0)
+                && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50);
+        }
+        check(rd.count("ABORT") == 1 && re.count("ABORT") == 1, "心跳超时双方各收到一次 ABORT");
+        check(Json.object(packet(rd.ofType("ABORT")).get("payload")).get("message").equals("心跳超时")
+                        && Json.object(packet(re.ofType("ABORT")).get("payload")).get("message").equals("心跳超时"),
+                "ABORT 原因为心跳超时");
+        check(packet(rd.ofType("ABORT")).get("room_code").equals(timedRoom)
+                        && packet(re.ofType("ABORT")).get("room_code").equals(timedRoom),
+                "ABORT 携带房间码");
+        timed.stop();
+    }
+
     private static String scorePacket(String matchId, String type, int score, long seq, String scoreKey) {
         Map<String, Object> payload = Json.map();
         payload.put(scoreKey, (long) score);
@@ -358,6 +436,77 @@ public final class SelfTest {
             check(records.size() == CloudRankHandler.TOP_N, "云榜最多返回 20 条");
             check(((Number) Json.object(records.get(0)).get("score")).longValue() == 980L,
                     "服务端按分数降序");
+        } finally {
+            http.stop(0);
+            executor.shutdownNow();
+        }
+    }
+
+    private static void testCloudHttpServerError() throws Exception {
+        RankStore broken = new RankStore() {
+            @Override
+            public boolean insert(RankRecord record) {
+                throw new IllegalStateException("模拟存储故障");
+            }
+
+            @Override
+            public List<RankRecord> list(String difficulty, int limit) {
+                throw new IllegalStateException("模拟存储故障");
+            }
+
+            @Override
+            public String description() {
+                return "broken store for self-test";
+            }
+        };
+        HttpServer http = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        http.createContext("/api/ranks", new CloudRankHandler(broken));
+        java.util.concurrent.ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "selftest-http-error");
+            thread.setDaemon(true);
+            return thread;
+        });
+        http.setExecutor(executor);
+        http.start();
+        String origin = "http://127.0.0.1:" + http.getAddress().getPort();
+        HttpClient client = HttpClient.newHttpClient();
+        try {
+            HttpResponse<String> badPost = client.send(HttpRequest.newBuilder(
+                            URI.create(origin + "/api/ranks"))
+                    .POST(HttpRequest.BodyPublishers.ofString("not-json", StandardCharsets.UTF_8)).build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            check(badPost.statusCode() == 400
+                            && "BAD_REQUEST".equals(Json.object(Json.parse(badPost.body())).get("code")),
+                    "非法 JSON 上传回 400/BAD_REQUEST");
+
+            HttpResponse<String> badDifficulty = client.send(HttpRequest.newBuilder(
+                            URI.create(origin + "/api/ranks?difficulty=hell")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            check(badDifficulty.statusCode() == 400
+                            && "BAD_REQUEST".equals(Json.object(Json.parse(badDifficulty.body())).get("code")),
+                    "非法难度拉取回 400/BAD_REQUEST");
+
+            String record = Json.write(new RankRecord("rec-x", "Q", 100, "easy", 1000).toMap());
+            HttpResponse<String> failedUpload = client.send(HttpRequest.newBuilder(
+                            URI.create(origin + "/api/ranks"))
+                    .POST(HttpRequest.BodyPublishers.ofString(record, StandardCharsets.UTF_8)).build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            check(failedUpload.statusCode() == 500
+                            && "INTERNAL".equals(Json.object(Json.parse(failedUpload.body())).get("code")),
+                    "存储写故障回 500/INTERNAL 而非崩溃");
+
+            HttpResponse<String> failedList = client.send(HttpRequest.newBuilder(
+                            URI.create(origin + "/api/ranks?difficulty=easy")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            check(failedList.statusCode() == 500, "存储读故障回 500");
+
+            HttpResponse<String> badMethod = client.send(HttpRequest.newBuilder(
+                            URI.create(origin + "/api/ranks"))
+                    .method("DELETE", HttpRequest.BodyPublishers.noBody()).build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            check(badMethod.statusCode() == 405
+                            && "METHOD_NOT_ALLOWED".equals(Json.object(Json.parse(badMethod.body())).get("code")),
+                    "不支持的方法回 405 且服务仍可用");
         } finally {
             http.stop(0);
             executor.shutdownNow();
