@@ -34,6 +34,7 @@ const SITE_TITLE = '软件构造实践 · 课程与工程笔记';
 // 小组成员名单：「已阅」追踪按这份名单渲染，颜色按名字散列固定分配。
 // 改名 / 加人只改这一行，重建即生效。
 const MEMBERS = ['Q', '卷'];
+const FINAL_REPORT = JSON.parse(readFileSync(join(HERE, 'final-report.json'), 'utf8'));
 
 // 团队共享的已阅基线（可提交到 git）：notes/read-state.json
 // 格式 { "页面slug": { "成员名": true } }。本机 localStorage 的勾选优先于基线，
@@ -222,6 +223,31 @@ function rawInline(src, ctx) {
 
 const LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 
+function renderFinalReport(ctx, page) {
+  let group = '';
+  let html = '<div id="final-report-controls" class="report-tools"></div>';
+  for (const field of FINAL_REPORT.sections) {
+    if (field.group !== group) {
+      group = field.group;
+      const id = headingId(group, ctx);
+      page.toc.push({ lv: 2, text: group, id });
+      html += '<h2 id="' + id + '">' + esc(group) + '</h2>';
+    }
+    const id = headingId(field.title, ctx);
+    html += '<section class="report-answer" data-report-field="' + esc(field.id) + '">';
+    if (field.title !== group) {
+      page.toc.push({ lv: 3, text: field.title, id });
+      html += '<h3 id="' + id + '">' + esc(field.title) + '</h3>';
+    }
+    const answer = field.answer.replace(/src="\.\.\/assets\/(final-report\/[a-zA-Z0-9_.-]+\.png)"/g,
+      (_match, asset) => 'src="data:image/png;base64,' + readFileSync(join(ASSETS, asset)).toString('base64') + '"');
+    html += '<blockquote class="report-requirement"><strong>填写要求</strong><p>'
+      + esc(field.requirement) + '</p></blockquote><div class="report-answer-buttons"></div>'
+      + '<div class="report-answer-preview">' + mdToHtml(answer, ctx, page) + '</div></section>';
+  }
+  return html;
+}
+
 function mdToHtml(src, ctx, page) {
   const lines = applyVars(src).split(CR).join('').split(NL);
   const out = [];
@@ -276,6 +302,9 @@ function mdToHtml(src, ctx, page) {
     }
 
     if (!line.trim()) { i++; continue; }
+    if (line.trim() === '{{final-report-form}}') {
+      out.push(renderFinalReport(ctx, page)); i++; continue;
+    }
 
     // 原生 HTML 直通块
     const open = /^<(div|section|figure|details|table)\b/.exec(line);
@@ -475,6 +504,7 @@ function render(groups, pages, done, total) {
     .replaceAll('/*__JS__*/', () => 'PAGES=' + payload + ';'
       + 'MEMBERS=' + JSON.stringify(MEMBERS.map((n) => ({ n, c: authorColor(n) }))) + ';'
       + 'READBASE=' + JSON.stringify(readBaseState()) + ';'
+      + 'FINAL_REPORT=' + JSON.stringify(FINAL_REPORT).replace(/</g, '\\u003c') + ';'
       + 'ASSIGNMENT=' + JSON.stringify(JSON.parse(readFileSync(join(HERE, 'assignment.json'), 'utf8'))).replace(/</g, '\\u003c') + ';' + NL + js)
     .replaceAll('<!--__NAV__-->', () => nav)
     .replaceAll('<!--__PAGES__-->', () => pages.map((p) => '<section class="page" data-slug="' + esc(p.slug) + '" hidden>' + p.html + '</section>').join(NL))

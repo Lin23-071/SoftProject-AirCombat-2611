@@ -1,0 +1,22 @@
+{
+  "baseline": "41d7ada",
+  "capture_device": "API35 Medium Phone，独立5580端口、只读、无窗口",
+  "runtime_captures": [
+    "01-difficulty.png",
+    "02-easy.png",
+    "03-normal.png",
+    "04-hard.png",
+    "05-local-ranking.png",
+    "06-online-lobby.png",
+    "07-online-game.png",
+    "08-online-result.png",
+    "09-cloud-ranking.png"
+  ],
+  "user_provided_captures": [
+    "10-user-local-results.png",
+    "11-user-cross-cloud.png",
+    "12-user-disconnection.png"
+  ],
+  "online_capture_note": "补录联机与结算使用真实Android客户端+正式服务端代码+协议测试对手；用户实际双Android验证另附原始截图。",
+  "image_processing": "仅原文件复制或原生screencap，无裁剪、合成、改字。"
+}

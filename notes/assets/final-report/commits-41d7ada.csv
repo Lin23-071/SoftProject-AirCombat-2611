@@ -1,0 +1,56 @@
+﻿提交,日期,作者,说明
+41d7ada,2026-12-21,Fanzhiyuan,merge: 完成实验五客户端与服务端联调
+787eb11,2026-12-21,Fanzhiyuan,fix: 完成实验五联调修复并同步源码注释与验收记录
+0012875,2026-12-21,Fanzhiyuan,merge: 本地整合 Q 的实验五服务端与交接笔记
+f60f6b7,2026-12-21,Qiao Lin,docs: 核对课件原文——实验六为2学时的自选扩展、无单独材料，并补记任务书最初的两项网络功能
+fe24b55,2026-12-21,Qiao Lin,docs: 补结题验收准备与共同页状态回填——M6扩展登记、M7证据清单、演示SOP及给卷交接要点
+b9d84c6,2026-12-21,Qiao Lin,feat: 补服务端协议边界自测与心跳看门狗修复——70项自测、给卷契约核对清单及AI日志追记
+a81267b,2026-12-17,Qiao Lin,feat: 补齐服务端SQLite正式路径与双测试客户端——修复数据目录创建、验证重启留存与两端一致结算
+cac1409,2026-12-17,Qiao Lin,feat: M5-0契约核对与M5-1独立Java服务端——TCP房间结算心跳+HTTP云榜与SQLite存储，55项自测及端到端联调通过
+dcd1d0a,2026-12-17,Fanzhiyuan,feat: 实现实验五联机客户端与云排行榜
+502dfed,2026-12-11,Fanzhiyuan,docs: 归档实验五素材并同步网络分工与实验四验收记录
+d1957a4,2026-12-11,Qiao Lin,feat: M4-4联调接线——RankingStoreAdapter互转+Application注册SQLite工厂+3项适配测试，43项单测通过
+08c6aee,2026-12-11,Qiao Lin,merge: 合入卷的实验四排行榜页面与交互
+f55fab3,2026-12-11,Qiao Lin,merge: 合入Q的实验四成绩存储数据层
+cbb124e,2026-12-11,Qiao Lin,feat: M4-4数据侧切换——ScoreDaoFactory.create返回SQLite版并保留文件版对照入口
+e1052b9,2026-12-11,Qiao Lin,feat: M4-3 SQLite成绩存储——RankDbHelper+SQLiteScoreDao+5项设备测试，单测40项与双APK编译通过
+d029e0b,2026-12-11,Qiao Lin,feat: M4-1文件版成绩存储——ScoreJsonCodec+FileScoreDao+ScoreDaoFactory，40项单测与APK构建通过
+f7b3337,2026-12-11,Qiao Lin,feat: M4-0成绩模型与ScoreDao接口——PlayerScore字段对齐RankRecord+构造校验+排序口径，34项单测全绿
+18f4574,2026-12-11,Qiao Lin,note: 新增实验四Q的数据层开工笔记与M4-0接口讲解，重建站点
+14acdb5,2026-12-09,Fanzhiyuan,feat: 完成卷的实验四排行榜界面交互并补齐数据接线交接
+3b56c3c,2026-12-01,Fanzhiyuan,note: 补齐实验四知识任务与两人分工并同步交接状态
+be035a0,2026-12-01,Fanzhiyuan,merge: 合入实验三页面音频与验收修复
+b069b5d,2026-12-01,Fanzhiyuan,fix: 完成实验三验收并修复游戏与音频状态
+2a3b8dd,2026-11-30,Fanzhiyuan,feat: 集成实验三页面音频并记录待验证项
+e09b9c3,2026-11-30,Fanzhiyuan,Merge remote-tracking branch 'origin/feat/m3-audio-engine' into feat/m3-integration
+ae7005a,2026-11-28,Fanzhiyuan,feat: 添加难度选择和游戏结束导航
+964093d,2026-11-28,Qiao Lin,note: 记录M3音频引擎进展与接线说明，确立讲解式协作D-14
+bfbe274,2026-11-28,Qiao Lin,feat: M3音频引擎——music包+BGM切换路由+6个音效资源+事件单测
+09e4de4,2026-11-28,Qiao Lin,note: D-13 分支生命周期约定，清理实验二遗留分支
+2ac4970,2026-11-28,Qiao Lin,note: 实验二结题核查与实验三分工规划（双分支方案）
+04102d9,2026-11-28,Qiao Lin,Merge remote-tracking branch 'origin/main'
+8b38e93,2026-11-28,Qiao Lin,chore: 归档课程原始材料到 原始素材/实验N，新增素材索引页
+2fdaa5f,2026-11-24,Fanzhiyuan,docs: 保留待验收项目未完成状态
+cc648b2,2026-11-24,Fanzhiyuan,docs: clarify M2 validation status
+4bd4b55,2026-11-24,Fanzhiyuan,perf: 改善战场帧节奏与拖动响应，验证非致命受击
+370489d,2026-11-24,Fanzhiyuan,note: 记录实验二模拟器验收与逻辑测试结果
+fc2daba,2026-11-24,Fanzhiyuan,feat: 完成实验二滚动绘制、触摸边界与碰撞计分
+60a1c0c,2026-11-24,Fanzhiyuan,note: 记录模拟器配置和验收进度
+7873671,2026-11-24,Qiao Lin,doc: M2改为产出/验收双轨分工，给卷留实机验证与优化项
+389d278,2026-11-24,Qiao Lin,feat: M2逻辑层全量迁移，GameCore驱动的四步路线打通(APK构建通过)
+28072a1,2026-11-24,Qiao Lin,doc: 撤回 m2-res 标签并同步笔记记录
+ec09800,2026-11-24,Qiao Lin,doc: 记录 m2-res 版本 tag 已推送
+91f6486,2026-11-24,Qiao Lin,feat: 完整改造图片加载链路，负责人口径统一标Q
+40fdbfd,2026-11-24,Qiao Lin,feat: M2二级分工与图片资源入工程(ImageManager骨架)
+dd9802f,2026-11-24,Qiao Lin,note: 新增AI使用日志与分工接口契约草案
+6636462,2026-11-24,Qiao Lin,doc: 补记双仓一次推送用法
+07cc71b,2026-11-24,Qiao Lin,chore: 初始化 AircraftWar2026 工程骨架并接入 Gitee 双仓
+fd76ea7,2026-11-24,Qiao Lin,note: D-04/D-06 决策落定与工作区结构同步 windows-original
+ff7b74d,2026-11-24,Qiao Lin,chore: Windows 端 AircraftWar 原版入库（迁移基线，只读冻结）
+7f6f806,2026-11-24,Qiao Lin,note: 实验1-3材料归档与实验二/三笔记（修正实验对应口径）
+ac47857,2026-11-22,Fanzhiyuan,doc: 更新任务书草稿
+13c948b,2026-11-12,Fanzhiyuan,note: 完善任务书填写与渲染
+49ebf40,2026-11-12,Qiao Lin,doc: 记录 GitHub 仓库地址与协作方式
+408124f,2026-11-12,Qiao Lin,chore: 移除临时截图并加入忽略规则
+3b56da4,2026-11-12,Qiao Lin,chore: 统一换行符（.gitattributes）
+e5782d3,2026-11-12,Qiao Lin,chore: 初始化软件构造实践工作区（笔记站 + 实验一材料）

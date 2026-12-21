@@ -545,6 +545,96 @@
     showStatus(warning ? '仓库版本已变化，本机草稿已保留；请先核对队友修改。' : '编辑自动保存在本机浏览器；导出并通过 Git 同步后队友才能看到。');
   })();
 
+  /* 结项报告：仓库JSON基线 + 本机逐节草稿，不冒充实时协同。 */
+  (function () {
+    var toolbar = document.getElementById('final-report-controls');
+    if (!toolbar || typeof FINAL_REPORT === 'undefined') return;
+    var key = 'aircombat-final-report-draft-v1';
+    var base = JSON.stringify(FINAL_REPORT);
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    var warning = !!(saved && saved.base !== base);
+    var values = {};
+    var previews = {};
+    var originals = {};
+    var inputs = {};
+    var status = document.createElement('p'); status.setAttribute('role', 'status');
+    toolbar.appendChild(status);
+    function notice(text) { status.textContent = text; }
+    function download(name, text, mime) {
+      var url = URL.createObjectURL(new Blob([text], { type: mime }));
+      var a = document.createElement('a'); a.href = url; a.download = name; a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    function button(parent, label, handler) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'tbtn';
+      b.textContent = label; b.addEventListener('click', handler); parent.appendChild(b); return b;
+    }
+    function persist() {
+      try {
+        localStorage.setItem(key, JSON.stringify({ base: warning ? saved.base : base, values: values }));
+        notice(warning ? '仓库报告已变化，本机草稿仍保留；导出前请核对差异。' : '已保存本机草稿；导出JSON、重建站点并提交Git后，队友才能看到修改。');
+      } catch (e) { notice('浏览器保存失败，请立即导出JSON。'); }
+    }
+    function show(field) {
+      var box = previews[field.id];
+      if (values[field.id] === field.answer) box.innerHTML = originals[field.id];
+      else {
+        var text = document.createElement('div'); text.className = 'report-draft-text';
+        text.textContent = values[field.id]; box.replaceChildren(text);
+      }
+    }
+    function copy(text) {
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = text;
+        ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta);
+        ta.select(); var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        ta.remove(); notice(ok ? '已复制本节填写稿。' : '复制失败，请点击编辑后手动选择文字复制。');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { notice('已复制本节填写稿。'); }, fallback);
+      else fallback();
+    }
+    FINAL_REPORT.sections.forEach(function (field) {
+      var section = document.querySelector('.report-answer[data-report-field="' + field.id + '"]');
+      if (!section) return;
+      var box = section.querySelector('.report-answer-preview');
+      previews[field.id] = box; originals[field.id] = box.innerHTML;
+      values[field.id] = saved && saved.values && typeof saved.values[field.id] === 'string' ? saved.values[field.id] : field.answer;
+      var input = document.createElement('textarea'); input.hidden = true; input.rows = 12;
+      input.className = 'report-answer-input'; input.setAttribute('aria-label', field.title + '填写稿');
+      input.value = values[field.id]; inputs[field.id] = input; section.insertBefore(input, box);
+      var edit = button(section.querySelector('.report-answer-buttons'), '编辑本节', function () {
+        input.hidden = !input.hidden; box.hidden = !input.hidden;
+        edit.textContent = input.hidden ? '编辑本节' : '完成编辑';
+        if (!input.hidden) input.focus(); else show(field);
+      });
+      button(section.querySelector('.report-answer-buttons'), '复制本节', function () { copy(values[field.id]); });
+      input.addEventListener('input', function () { values[field.id] = input.value; persist(); });
+      show(field);
+    });
+    button(toolbar, '导出共享JSON', function () {
+      if (warning && !confirm('仓库版本已变化，请先核对队友修改。确定导出本机草稿吗？')) return;
+      var out = JSON.parse(base);
+      out.sections.forEach(function (field) { field.answer = values[field.id]; });
+      download('final-report.json', JSON.stringify(out, null, 2) + '\n', 'application/json');
+      notice('请用导出的文件替换notes/final-report.json，运行node notes/build.mjs，再提交Git同步。');
+    });
+    button(toolbar, '导出完整Markdown', function () {
+      var text = '# ' + FINAL_REPORT.title + '\n\n组长：' + FINAL_REPORT.leader + '\n\n';
+      FINAL_REPORT.sections.forEach(function (field) { text += '## ' + field.title + '\n\n' + values[field.id] + '\n\n'; });
+      download('2024311452_结项报告.md', text, 'text/markdown;charset=utf-8');
+    });
+    button(toolbar, '载入仓库填写稿', function () {
+      if (!confirm('这会替换本机结项报告草稿，是否继续？')) return;
+      try { localStorage.removeItem(key); } catch (e) {}
+      saved = null; warning = false;
+      FINAL_REPORT.sections.forEach(function (field) { values[field.id] = field.answer; inputs[field.id].value = field.answer; show(field); });
+      notice('已载入仓库填写稿。');
+    });
+    notice(warning ? '仓库报告已变化，本机草稿已保留，请先核对。' : '可逐节编辑、复制或导出。浏览器草稿只在本机；共享修改需导出JSON、重建并提交Git。');
+  })();
+
   /* ------------------------------------------------ 启动 */
   refreshReadUI();
   go(readHash(), { silent: true });
