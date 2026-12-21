@@ -39,8 +39,9 @@ public final class RankRecord implements Comparable<RankRecord> {
 
     public static RankRecord fromMap(Map<String, Object> map) {
         long score = Json.integer(map, "score");
-        if (score > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException("score 超出范围");
+        // 先检查 long 的完整范围，再转成 int；否则很小的负数可能被截成 0 或正数。
+        if (score < 0 || score > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("score 必须是 0 到 " + Integer.MAX_VALUE + " 的整数");
         }
         return new RankRecord(Json.text(map, "record_id"), Json.text(map, "player_name"),
                 (int) score, Json.text(map, "difficulty"), Json.integer(map, "played_at"));

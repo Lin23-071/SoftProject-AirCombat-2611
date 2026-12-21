@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 静态难度选择页：按钮 ID 对应 DifficultyActivity 的内部类监听器，音乐开关通过 Intent 传给游戏页。 -->
+
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

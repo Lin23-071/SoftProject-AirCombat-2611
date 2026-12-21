@@ -24,6 +24,7 @@ import edu.hitsz.aircraftwar2026.network.MatchResult;
 import edu.hitsz.aircraftwar2026.network.HeartbeatMonitor;
 import edu.hitsz.aircraftwar2026.R;
 
+// 职责：联机客户端协调入口：静态大厅 XML 管建连、建房、入房和准备；收到 START 后切到游戏 XML 并继续持有同一个 Socket。负责消息分发、心跳、主线程状态更新和生命周期清理。
 public class OnlineLobbyActivity extends AppCompatActivity {
 
     private EditText hostInput;
@@ -37,19 +38,27 @@ public class OnlineLobbyActivity extends AppCompatActivity {
     private RadioGroup difficultyGroup;
     private TextView roomStateText;
     private Button readyButton;
+    // 大厅状态仅在 UI 主线程修改，网络线程通过 runOnUiThread 提交事件。
     private final LobbySession session = new LobbySession();
+    // 这个 Handler 只负责主线程定时和状态处理，不执行阻塞 Socket 读写。
     private final Handler requestHandler = new Handler(Looper.getMainLooper());
     private Runnable requestTimeout;
     private final HeartbeatMonitor heartbeat = new HeartbeatMonitor();
     private Runnable heartbeatTick;
+    // 手动测试 PING 的编号独立于自动心跳，避免自动回复反复覆盖页面提示。
     private String manualPingId;
+    // 当前连接身份；回调捕获的 attempt 必须与它相同，旧连接消息才不会串入新会话。
     private SocketClient socketClient;
+    // 生命周期守卫：销毁后拒绝异步回调，非前台时不接受新的开局或跳转。
     private boolean destroyed;
     private boolean resumed;
+    // START 后切换静态布局：游戏画面与对局状态各自封装，同一个 Activity 继续持有连接。
     private OnlineGameScreen gameScreen;
     private OnlineMatchState matchState;
+    // 结算页只允许启动一次，重复 RESULT 不会重复录名。
     private boolean resultOpened;
 
+    // 加载静态大厅 XML，绑定控件和内部类监听器，按初始会话状态渲染按钮。
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -78,24 +87,30 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         renderLobby();
     }
 
+    // 职责：返回按钮监听：结束当前页面，由生命周期清理连接或其他页面资源。
     private class BackClickListener implements View.OnClickListener {
 
+        // 返回按钮监听：结束当前页面，由生命周期清理连接或其他页面资源。
         @Override
         public void onClick(View view) {
             finish();
         }
     }
 
+    // 职责：连接按钮监听：交给输入校验流程，不在点击回调里阻塞连接。
     private class ConnectClickListener implements View.OnClickListener {
 
+        // 连接按钮监听：交给输入校验流程，不在点击回调里阻塞连接。
         @Override
         public void onClick(View view) {
             checkConnectionInput();
         }
     }
 
+    // 职责：手动连通检查按钮：生成独立 PING，不改变房间准备状态。
     private class SendClickListener implements View.OnClickListener {
 
+        // 手动连通检查按钮：生成独立 PING，不改变房间准备状态。
         @Override
         public void onClick(View view) {
             try {
@@ -106,7 +121,9 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 职责：建房与入房按钮共用监听：先检查会话，再按按钮类型构造请求并等待服务端确认。
     private class RoomClickListener implements View.OnClickListener {
+        // 建房与入房按钮共用监听：先检查会话，再按按钮类型构造请求并等待服务端确认。
         @Override
         public void onClick(View view) {
             if (!session.canRequestRoom()) {
@@ -134,7 +151,9 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 职责：准备按钮监听：发送 READY 后等待确认，禁止连续重复点击。
     private class ReadyClickListener implements View.OnClickListener {
+        // 准备按钮监听：发送 READY 后等待确认，禁止连续重复点击。
         @Override
         public void onClick(View view) {
             if (!session.canReady()) {
@@ -149,6 +168,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 发送建房、入房或准备请求，成功入队后登记 request_id，并启动 8 秒确认超时；超时断开，避免不确定的房间状态被继续使用。
     private void sendTrackedRequest(String request, int queuedText, boolean ready)
             throws JSONException {
         String requestId = LobbyMessages.requiredText(new JSONObject(request), "request_id");
@@ -177,6 +197,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         requestHandler.postDelayed(requestTimeout, 8000);
     }
 
+    // 移除上一条房间操作的确认计时，防止成功后仍被旧超时任务关闭连接。
     private void cancelRequestTimeout() {
         if (requestTimeout != null) {
             requestHandler.removeCallbacks(requestTimeout);
@@ -184,6 +205,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 将单选按钮转换为协议约定的 easy、normal 或 hard。
     private String selectedDifficulty() {
         int selectedId = difficultyGroup.getCheckedRadioButtonId();
         if (selectedId == R.id.radio_online_easy) {
@@ -195,6 +217,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         return "normal";
     }
 
+    // 发送手动 PING 并保存独立请求编号；手动确认与自动心跳分开识别。
     private void sendRequest(String request, int queuedText) throws JSONException {
         String requestId = LobbyMessages.requiredText(new JSONObject(request), "request_id");
         SocketClient client = socketClient;
@@ -207,11 +230,13 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 记录请求编码异常并显示失败，不把尚未生成的请求当成已经发送。
     private void showEncodingFailure(JSONException error) {
         Log.e("OnlineLobby", "请求编码失败", error);
         statusText.setText(R.string.online_request_invalid);
     }
 
+    // 以 LobbySession 为唯一依据更新按钮、难度、房间与准备文案；等待确认期间禁止重复操作。
     private void renderLobby() {
         sendButton.setEnabled(session.isConnected());
         createRoomButton.setEnabled(session.canRequestRoom());
@@ -224,8 +249,13 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         for (int i = 0; i < difficultyGroup.getChildCount(); i++) {
             difficultyGroup.getChildAt(i).setEnabled(editable);
         }
-        readyButton.setText(room != null && room.isSelfReady()
-                ? R.string.online_already_ready : R.string.online_ready);
+        // 房主独自在房间时，按钮说明为什么暂时不能准备；对手加入后自动更新。
+        if (room != null && room.members.size() < 2) {
+            readyButton.setText(R.string.online_waiting_opponent);
+        } else {
+            readyButton.setText(room != null && room.isSelfReady()
+                    ? R.string.online_already_ready : R.string.online_ready);
+        }
         if (room == null) {
             roomStateText.setText(R.string.online_no_room);
             return;
@@ -251,6 +281,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         roomStateText.setText(text.toString());
     }
 
+    // 验证主机非空、端口是 1 至 65535 的整数；已有连接实例时不重复建连。
     private void checkConnectionInput() {
         if (socketClient != null) {
             return;
@@ -283,12 +314,14 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         connectToServer(host, port);
     }
 
+    // 统一启用或锁定地址、端口与连接按钮，防止建连中修改目标。
     private void setInputsEnabled(boolean enabled) {
         hostInput.setEnabled(enabled);
         portInput.setEnabled(enabled);
         connectButton.setEnabled(enabled);
     }
 
+    // 创建本轮 SocketClient 并注册回调。每个回调先回主线程，再检查 destroyed 与当前连接身份，避免旧连接覆盖新状态。
     private void connectToServer(String host, int port) {
         stopHeartbeat();
         SocketClient attempt = new SocketClient();
@@ -304,6 +337,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
 
         attempt.connect(host, port, new SocketClient.Listener() {
 
+            // 网络线程通知建连完成：切回主线程后确认仍是当前连接，启用会话并启动心跳。
             @Override
             public void onConnected() {
                 runOnUiThread(() -> {
@@ -320,6 +354,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
                 });
             }
 
+            // 网络线程报告连接或写入失败：切回主线程清理当前连接并显示可重试状态。
             @Override
             public void onFailure(IOException error) {
                 runOnUiThread(() -> {
@@ -332,6 +367,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
                 });
             }
 
+            // 网络线程每次收到完整一行JSON就切换回主线程后分发；旧连接或已销毁页面的消息直接忽略。
             @Override
             public void onMessage(String message) {
                 runOnUiThread(() -> {
@@ -345,6 +381,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
                 });
             }
 
+            // 远端 EOF 通知：在主线程结束当前连接，停止心跳并恢复或中断对应页面。
             @Override
             public void onDisconnected() {
                 runOnUiThread(() -> {
@@ -358,6 +395,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         });
     }
 
+    // 按 type 分发 PONG、房间、START、对手比分、RESULT、ABORT 和 ERROR；解析格式与当前状态都通过才生效。
     private void handleServerMessage(String message) {
         try {
             JSONObject packet = new JSONObject(message);
@@ -369,6 +407,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
             String type = (String) rawType;
             JSONObject payload = packet.getJSONObject("payload");
 
+            // 心跳确认：只认可本轮编号；自动确认不覆盖房间或对战提示。
             if ("PONG".equals(type)) {
                 String requestId = LobbyMessages.requiredText(packet, "request_id");
                 if (heartbeat.recordPong(requestId, SystemClock.elapsedRealtime())) {
@@ -445,6 +484,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 接收已确认的 START，建立本局状态并切换静态游戏布局；复用现有连接，不另开 Socket。
     private void showOnlineGame(MatchStart match) {
         matchState = new OnlineMatchState(match, session.getRoom().playerId);
         // Keep the same Activity and socket alive while replacing the XML screen.
@@ -455,6 +495,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         gameScreen.resume();
     }
 
+    // 接收主线程上的分数快照，由 OnlineMatchState 判断是否有新变化，再编码 SCORE 或 GAME_OVER；不在这里读取 GameCore 的可变集合。
     private void publishLocalState(int score, boolean ended) {
         if (destroyed || matchState == null || socketClient == null) return;
         OnlineMatchState.LocalUpdate update = matchState.recordLocal(score, ended);
@@ -473,6 +514,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 只打开一次有效结算页：停止心跳和超时，关闭本局连接，将结果放进 Intent 后结束当前页。
     private void openAcceptedResult() {
         if (resultOpened || destroyed || !resumed || isFinishing()) return;
         resultOpened = true;
@@ -488,6 +530,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         finish();
     }
 
+    // 按当前处于大厅还是游戏选择提示位置，避免仍向旧大厅控件写入状态。
     private void showStatus(String text) {
         if (gameScreen != null) {
             gameScreen.showStatus(text);
@@ -496,10 +539,12 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 统一异常或主动中断出口：清理心跳、确认计时和会话，关闭 Socket；已开局则冻结本局，不伪装成正常结算。
     private void endConnection(int message) {
         endConnection(getString(message));
     }
 
+    // 统一异常或主动中断出口：清理心跳、确认计时和会话，关闭 Socket；已开局则冻结本局，不伪装成正常结算。
     private void endConnection(String message) {
         stopHeartbeat();
         if (matchState != null) matchState.abort();
@@ -519,10 +564,12 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 主线程每秒检查一次状态，到期发自动 PING；15 秒没有匹配 PONG 则中断。计时用 elapsedRealtime，不随系统日期变化。
     private void startHeartbeat(SocketClient attempt) {
         stopHeartbeat();
         heartbeat.start(SystemClock.elapsedRealtime());
         heartbeatTick = new Runnable() {
+            // 心跳定时回调：先检查页面和连接仍有效，再判断超时或发送时机，最后安排下一次检查。
             @Override public void run() {
                 if (destroyed || socketClient != attempt || !session.isConnected()) {
                     stopHeartbeat();
@@ -554,6 +601,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         requestHandler.postDelayed(heartbeatTick, 1_000);
     }
 
+    // 取消本轮定时任务和待确认心跳，同时清除手动 PING 编号，避免跨连接复用。
     private void stopHeartbeat() {
         if (heartbeatTick != null) {
             requestHandler.removeCallbacks(heartbeatTick);
@@ -563,6 +611,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         manualPingId = null;
     }
 
+    // 标记页面已回前台；游戏画面可恢复时交给 OnlineGameScreen 处理。
     @Override
     protected void onResume() {
         super.onResume();
@@ -572,6 +621,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         }
     }
 
+    // 离开前台时结束仍有效的联机连接；本轮策略是中断对局，不实现后台断线续玩。
     @Override
     protected void onPause() {
         resumed = false;
@@ -581,6 +631,7 @@ public class OnlineLobbyActivity extends AppCompatActivity {
         super.onPause();
     }
 
+    // 标记页面销毁并取消所有回调，关闭画面音频和 Socket，避免线程继续访问旧 Activity。
     @Override
     protected void onDestroy() {
         destroyed = true;

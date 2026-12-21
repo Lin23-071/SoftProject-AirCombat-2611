@@ -13,10 +13,13 @@ import java.util.Map;
  *
  * @author Q（林巧）
  */
+// 职责：文件版成绩 JSON 编解码器：将 PlayerScore 列表写成文本并解析回来，处理字符串转义及格式错误；不负责文件路径或读写。
 public final class ScoreJsonCodec {
 
+    // 禁止实例化；文件 JSON 编解码只通过静态方法使用。
     private ScoreJsonCodec() {}
 
+    // 把成绩列表编码为 JSON 文本，保留原记录 ID 和时间。
     public static String encode(List<PlayerScore> scores) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < scores.size(); i++) {
@@ -37,6 +40,7 @@ public final class ScoreJsonCodec {
         return sb.append(']').toString();
     }
 
+    // 解析 JSON 数组并构造 PlayerScore；格式不合法时报告错误，不伪装成空列表。
     public static List<PlayerScore> decode(String json) {
         Object parsed = new Parser(json).parse();
         if (!(parsed instanceof List)) {
@@ -58,22 +62,26 @@ public final class ScoreJsonCodec {
         return out;
     }
 
+    // 读取或校验 JSON 字符串，处理转义字符及结束引号。
     private static String string(Map<?, ?> obj, String key) {
         Object v = obj.get(key);
         if (!(v instanceof String)) throw new IllegalArgumentException("missing string field: " + key);
         return (String) v;
     }
 
+    // 读取或校验数值字段；外层还原成绩时再取 intValue 或 longValue。
     private static Number number(Map<?, ?> obj, String key) {
         Object v = obj.get(key);
         if (!(v instanceof Number)) throw new IllegalArgumentException("missing number field: " + key);
         return (Number) v;
     }
 
+    // 给固定字段名加引号并追加到输出缓冲；玩家姓名等可变文本使用 quote 做转义。
     private static StringBuilder appendString(StringBuilder sb, String value) {
         return sb.append('"').append(value).append('"');
     }
 
+    // 把原字符串编码成带引号及必要转义的 JSON 字符串。
     private static String quote(String value) {
         StringBuilder sb = new StringBuilder("\"");
         for (int i = 0; i < value.length(); i++) {
@@ -95,15 +103,18 @@ public final class ScoreJsonCodec {
     }
 
     /** 只处理本格式需要的 JSON 值类型，遇到非法结构直接抛错，不静默当成空数据。 */
+    // 职责：轻量 JSON 读取器：保存当前文本和游标，按对象、数组、字符串与数字逐层解析。
     private static final class Parser {
         private final String src;
         private int pos;
 
+        // 保存待解析文本，从游标 0 开始读取，不在构造时执行文件 I/O。
         Parser(String src) {
             if (src == null) throw new IllegalArgumentException("json == null");
             this.src = src;
         }
 
+        // 解析根节点并要求后面没有多余内容，避免接受半段正确、后段损坏的 JSON。
         Object parse() {
             skipWs();
             Object value = value();
@@ -112,6 +123,7 @@ public final class ScoreJsonCodec {
             return value;
         }
 
+        // 按当前位置的字符选择解析对象、数组、文本、数字或关键字。
         private Object value() {
             skipWs();
             if (pos >= src.length()) throw error("unexpected end");
@@ -127,6 +139,7 @@ public final class ScoreJsonCodec {
             }
         }
 
+        // 读取大括号中的键值对，逐项验证冒号、逗号和结束符。
         private Map<String, Object> object() {
             Map<String, Object> map = new LinkedHashMap<>();
             expect('{');
@@ -145,6 +158,7 @@ public final class ScoreJsonCodec {
             }
         }
 
+        // 逐项读取 JSON 数组并验证分隔符与结束符。
         private List<Object> array() {
             List<Object> list = new ArrayList<>();
             expect('[');
@@ -159,6 +173,7 @@ public final class ScoreJsonCodec {
             }
         }
 
+        // 读取或校验 JSON 字符串，处理转义字符及结束引号。
         private String string() {
             expect('"');
             StringBuilder sb = new StringBuilder();
@@ -188,6 +203,7 @@ public final class ScoreJsonCodec {
             throw error("unterminated string");
         }
 
+        // 读取可带小数或指数的 JSON 数字；无法转换的文本带游标位置报错。
         private Number number() {
             int start = pos;
             consume('-');
@@ -214,24 +230,29 @@ public final class ScoreJsonCodec {
             }
         }
 
+        // 匹配 JSON 固定关键字，避免接受不完整的值。
         private void word(String expected) {
             if (!src.startsWith(expected, pos)) throw error("expected " + expected);
             pos += expected.length();
         }
 
+        // 跳过 JSON 中允许的空白，将游标移到下一个有效字符。
         private void skipWs() {
             while (pos < src.length() && Character.isWhitespace(src.charAt(pos))) pos++;
         }
 
+        // 若当前位置匹配目标字符则消费并返回 true。
         private boolean consume(char c) {
             if (pos < src.length() && src.charAt(pos) == c) { pos++; return true; }
             return false;
         }
 
+        // 要求当前位置为指定字符，否则带位置报告语法错误。
         private void expect(char c) {
             if (!consume(c)) throw error("expected '" + c + "'");
         }
 
+        // 创建含当前读取位置的解析异常，帮助定位损坏的文件内容。
         private IllegalArgumentException error(String message) {
             return new IllegalArgumentException("Invalid scores JSON at " + pos + ": " + message);
         }

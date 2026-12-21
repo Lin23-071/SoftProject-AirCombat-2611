@@ -18,6 +18,7 @@ import java.util.Map;
  *   - load() 只在 surfaceCreated 调一次，循环里只读缓存，不反复解码。
  *   - 用 Application Context，不持有 Activity 引用，避免旋转屏幕内存泄漏。
  */
+// 职责：Android 图片资源入口：从 res/drawable 解码并缓存 Bitmap，登记 SpriteSize，使绘制图片与游戏碰撞尺寸一致。
 public final class ImageManager {
 
     public static Bitmap background;
@@ -38,9 +39,11 @@ public final class ImageManager {
     private static final Map<String, Bitmap> CLASSNAME_IMAGE_MAP = new HashMap<>();
     private static boolean loaded = false;
 
+    // 禁止实例化；图片缓存由静态 load 和 get 管理。
     private ImageManager() {}
 
     /** 在 SurfaceView.surfaceCreated 里调用一次；重复调用安全（幂等）。 */
+    // 从 drawable 加载并缓存各类图片，把真实图片尺寸登记到 SpriteSize 供逻辑碰撞使用。
     public static void load(Context context) {
         if (loaded) return;
         Context app = context.getApplicationContext();
@@ -81,6 +84,7 @@ public final class ImageManager {
         loaded = true;
     }
 
+    // 使用 BitmapFactory 解码并关闭按屏幕密度自动缩放，保持贴图尺寸与碰撞尺寸一致。
     private static Bitmap decode(Context context, int resId) {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inScaled = false;
@@ -90,10 +94,12 @@ public final class ImageManager {
     }
 
     /** 对应原版 ImageManager.get(obj)：按类名取图；迁移逻辑层后也可直接取静态字段。 */
+    // 按资源对应关系获取已缓存的 Bitmap，绘制时不重复解码图片。
     public static Bitmap get(Object obj) {
         return obj == null ? null : CLASSNAME_IMAGE_MAP.get(obj.getClass().getSimpleName());
     }
 
+    // 按资源对应关系获取已缓存的 Bitmap，绘制时不重复解码图片。
     public static Bitmap get(String className) {
         return CLASSNAME_IMAGE_MAP.get(className);
     }

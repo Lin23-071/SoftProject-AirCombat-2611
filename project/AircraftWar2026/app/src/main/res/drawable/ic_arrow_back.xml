@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 顶部返回箭头的矢量图，跟随布局方向自动镜像；这里只定义图形，点击行为在 Java 监听器中。 -->
+
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

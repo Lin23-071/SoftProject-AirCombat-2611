@@ -17,6 +17,7 @@ import java.util.List;
  * 掉落："blood", "fire", "superfire"
  */
 
+// 职责：精英敌机：在敌机基类之上配置弹道、移动及掉落规则。与其他敌机共用碰撞和受伤逻辑。
 public class EliteEnemy extends AbstractEnemy {
 
     /**
@@ -28,6 +29,7 @@ public class EliteEnemy extends AbstractEnemy {
      * @param hp 生命值
      * @param score 击落得分
      */
+    // 初始化精英敌机，并指定本类型使用的弹道和战斗参数。
     public EliteEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score) {
         super(locationX, locationY, speedX, speedY, hp, score);
 
@@ -38,6 +40,7 @@ public class EliteEnemy extends AbstractEnemy {
         setFreezeDurationMillis(4000);
     }
 
+    // 按本类的运动与边界规则推进；共同的冰冻限制由敌机基类处理。
     @Override
     public void forward() {
         super.forward();
@@ -51,6 +54,7 @@ public class EliteEnemy extends AbstractEnemy {
     }
 
 
+    // 返回本类击毁后可能掉落的道具类型；GameCore 根据返回值调用道具工厂。
     @Override
     public String dropProp() {
         if (Math.random() < 0.3) {

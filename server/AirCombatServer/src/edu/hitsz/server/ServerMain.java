@@ -6,6 +6,9 @@ import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.io.IOException;
 
 /** Independent Java process: TCP 8888 lobby/match + HTTP 8080 /api/ranks. */
 public final class ServerMain {
@@ -35,32 +38,72 @@ public final class ServerMain {
             throw new IllegalArgumentException("--store 只能是 auto / sqlite / file");
         }
 
-        RankStore store = RankStoreFactory.create(dataDir, storePreference);
-        MatchServer matchServer = new MatchServer();
-        HttpServer httpServer = HttpServer.create(new InetSocketAddress(httpPort), 0);
-        httpServer.createContext("/api/ranks", new CloudRankHandler(store));
-        httpServer.setExecutor(Executors.newCachedThreadPool(runnable -> {
+        try (Services services = startServices(tcpPort, httpPort,
+                RankStoreFactory.create(dataDir, storePreference))) {
+            Thread shutdown = new Thread(services::close, "server-shutdown");
+            Runtime.getRuntime().addShutdownHook(shutdown);
+            try {
+                System.out.println("[main] 云榜：" + services.store.description());
+                System.out.println("[main] HTTP http://0.0.0.0:" + httpPort + "/api/ranks"
+                        + "（模拟器用 http://10.0.2.2:" + httpPort + "）");
+                System.out.println("[main] 服务已启动，Ctrl+C 结束");
+                new java.util.concurrent.CountDownLatch(1).await();
+            } finally {
+                try {
+                    Runtime.getRuntime().removeShutdownHook(shutdown);
+                } catch (IllegalStateException ignored) {
+                    // JVM 已进入退出流程，退出钩子会负责关闭。
+                }
+            }
+        }
+    }
+
+    /** TCP、HTTP 和存储一起启动；任一步失败，都清理已经打开的资源。 */
+    static Services startServices(int tcpPort, int httpPort, RankStore store) throws IOException {
+        Services services = new Services(store);
+        try {
+            services.http = HttpServer.create(new InetSocketAddress(httpPort), 0);
+            services.http.createContext("/api/ranks", new CloudRankHandler(store));
+            services.http.setExecutor(services.httpWorkers);
+            services.http.start();
+            services.match.start(tcpPort);
+            return services;
+        } catch (IOException | RuntimeException | Error error) {
+            services.close();
+            throw error;
+        }
+    }
+
+    static final class Services implements AutoCloseable {
+        final RankStore store;
+        final MatchServer match = new MatchServer();
+        final ExecutorService httpWorkers = Executors.newCachedThreadPool(runnable -> {
             Thread thread = new Thread(runnable, "cloud-http");
             thread.setDaemon(true);
             return thread;
-        }));
-        httpServer.start();
-        matchServer.start(tcpPort);
+        });
+        private final AtomicBoolean closed = new AtomicBoolean();
+        private HttpServer http;
 
-        System.out.println("[main] 云榜：" + store.description());
-        System.out.println("[main] HTTP http://0.0.0.0:" + httpPort + "/api/ranks"
-                + "（模拟器用 http://10.0.2.2:" + httpPort + "）");
-        System.out.println("[main] 服务已启动，Ctrl+C 结束");
+        Services(RankStore store) {
+            this.store = store;
+        }
 
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            httpServer.stop(0);
-            matchServer.stop();
+        @Override
+        public void close() {
+            if (!closed.compareAndSet(false, true)) {
+                return;
+            }
+            if (http != null) {
+                http.stop(0);
+            }
+            match.stop();
+            httpWorkers.shutdownNow();
             try {
                 store.close();
-            } catch (Exception ignored) {
-                // closing during shutdown
+            } catch (Exception error) {
+                System.err.println("[main] 关闭存储失败：" + error.getMessage());
             }
-        }));
-        new java.util.concurrent.CountDownLatch(1).await();
+        }
     }
 }

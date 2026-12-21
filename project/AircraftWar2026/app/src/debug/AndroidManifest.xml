@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 仅 Debug 允许本机和局域网 HTTP 调试；与主清单合并，Release 不继承这个明文网络开关。 -->
+
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Course debugging: the user can configure the emulator or LAN HTTP host. -->
     <application android:usesCleartextTraffic="true" />

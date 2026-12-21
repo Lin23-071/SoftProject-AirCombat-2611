@@ -9,8 +9,10 @@ import edu.hitsz.basic.GameBounds;
  * 射击：环射子弹
  * 掉落：掉落三个道具
  */
+// 职责：Boss 飞机的弹道、运动与掉落规则。何时出现、基础血量和音乐事件由 GameCore 决定。
 public class BossEnemy extends AbstractEnemy {
 
+    // 初始化 Boss 的运动、血量、击杀分值与弹道。
     public BossEnemy(int locationX, int locationY, int speedX, int speedY, int hp, int score) {
         super(locationX, locationY, speedX, speedY, hp, score);
 
@@ -20,6 +22,7 @@ public class BossEnemy extends AbstractEnemy {
         this.shootStrategy = new RingShoot(30, 20, false);
     }
 
+    // 按本类的运动与边界规则推进；共同的冰冻限制由敌机基类处理。
     @Override
     public void forward() {
         // 坐标是图片中心，左右各保留半个机身，适配手机场地宽度。
@@ -32,6 +35,7 @@ public class BossEnemy extends AbstractEnemy {
     }
 
 
+    // 返回本类击毁后可能掉落的道具类型；GameCore 根据返回值调用道具工厂。
     @Override
     public String dropProp() {
         if (Math.random() < 1.0) {

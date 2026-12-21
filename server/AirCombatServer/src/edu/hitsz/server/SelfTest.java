@@ -2,7 +2,14 @@ package edu.hitsz.server;
 
 import com.sun.net.httpserver.HttpServer;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.ByteArrayOutputStream;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -14,6 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /** Zero-dependency Java self-test: run with `java edu.hitsz.server.SelfTest`. */
 public final class SelfTest {
@@ -28,9 +37,225 @@ public final class SelfTest {
         testFileStore();
         testMatchProtocol();
         testProtocolEdges();
+        testTcpDisconnectCleanup(false);
+        testTcpDisconnectCleanup(true);
+        testSlowConnectionIsolation();
+        testOutboxOrderAndFailure();
+        testServerStop();
+        testTcpHeartbeatClose();
+        testStartupCleanup();
         testCloudHttp();
         testCloudHttpServerError();
         System.out.println("SELF-TEST OK: " + checks + " checks passed");
+    }
+
+    private static int unusedPort() throws IOException {
+        try (ServerSocket reservation = new ServerSocket(0)) {
+            return reservation.getLocalPort();
+        }
+    }
+
+    private static void testSlowConnectionIsolation() throws Exception {
+        CountDownLatch writing = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        Socket slowSocket = new Socket();
+        OutputStream blocked = new OutputStream() {
+            @Override
+            public void write(int value) throws IOException {
+                writing.countDown();
+                try {
+                    release.await();
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("测试发送已取消", error);
+                }
+            }
+        };
+        SocketOutbox outbox = new SocketOutbox(slowSocket, blocked, 2);
+        MatchServer server = new MatchServer();
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            Session slow = new Session(outbox);
+            Map<String, Object> payload = Json.map();
+            payload.put("difficulty", "normal");
+            server.onLine(slow, request("CREATE_ROOM", "slow-create", payload));
+            check(writing.await(2, TimeUnit.SECONDS), "慢连接确实卡在网络写入阶段");
+            Recorder fast = new Recorder();
+            executor.submit(() -> server.onLine(new Session(fast),
+                    request("PING", "other-room", Json.map()))).get(2, TimeUnit.SECONDS);
+            check(fast.count("PONG") == 1, "慢连接不阻塞另一个连接的消息处理");
+
+            outbox.send("queued-1");
+            outbox.send("queued-2");
+            outbox.send("queue-full");
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (!slowSocket.isClosed() && System.nanoTime() < deadline) {
+                Thread.sleep(5);
+            }
+            check(slowSocket.isClosed(), "待发消息超过上限时只断开慢连接");
+            executor.submit(() -> server.onLine(new Session(fast),
+                    request("PING", "still-working", Json.map()))).get(2, TimeUnit.SECONDS);
+            check(fast.count("PONG") == 2, "慢连接断开后其他连接仍能通信");
+        } finally {
+            release.countDown();
+            outbox.close();
+            server.stop();
+            executor.shutdownNow();
+        }
+    }
+
+    private static void testOutboxOrderAndFailure() throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        Socket socket = new Socket();
+        SocketOutbox outbox = new SocketOutbox(socket, bytes, 8);
+        outbox.send("第一条");
+        outbox.send("第二条");
+        outbox.closeAfterSending();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (!socket.isClosed() && System.nanoTime() < deadline) {
+            Thread.sleep(5);
+        }
+        outbox.close();
+        check(socket.isClosed(), "发送完最后的通知后关闭连接");
+        check("第一条\n第二条\n".equals(bytes.toString(StandardCharsets.UTF_8)),
+                "异步发送保持 UTF-8、换行和入队顺序");
+
+        Socket broken = new Socket();
+        SocketOutbox failing = new SocketOutbox(broken, new OutputStream() {
+            @Override
+            public void write(int value) throws IOException {
+                throw new IOException("模拟对方停止接收");
+            }
+        }, 2);
+        try {
+            failing.send("test");
+            deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (!broken.isClosed() && System.nanoTime() < deadline) {
+                Thread.sleep(5);
+            }
+            check(broken.isClosed(), "发送失败主动关闭 socket，使读取线程能清理房间");
+        } finally {
+            failing.close();
+        }
+    }
+
+    private static boolean reachedEof(BufferedReader reader) throws IOException {
+        try {
+            return reader.readLine() == null;
+        } catch (java.net.SocketException closed) {
+            return true; // Windows 可能返回连接被重置，而不是 EOF。
+        }
+    }
+
+    private static void testServerStop() throws Exception {
+        int port = unusedPort();
+        MatchServer server = new MatchServer();
+        server.start(port);
+        try (Socket a = new Socket("127.0.0.1", port);
+             Socket b = new Socket("127.0.0.1", port);
+             BufferedReader ra = new BufferedReader(new InputStreamReader(a.getInputStream(), StandardCharsets.UTF_8));
+             BufferedReader rb = new BufferedReader(new InputStreamReader(b.getInputStream(), StandardCharsets.UTF_8))) {
+            a.setSoTimeout(3000);
+            b.setSoTimeout(3000);
+            Map<String, Object> payload = Json.map();
+            payload.put("difficulty", "normal");
+            sendLine(a, request("CREATE_ROOM", "create", payload));
+            String room = (String) packet(ra.readLine()).get("room_code");
+            payload.put("room_code", room);
+            sendLine(b, request("JOIN_ROOM", "join", payload));
+            ra.readLine();
+            rb.readLine();
+            sendLine(a, request("LEAVE", "leave", Json.map()));
+            check("ABORT".equals(packet(rb.readLine()).get("type")), "主动离房已处理并通知对手");
+            server.stop();
+            server.stop();
+            check(reachedEof(ra), "停止服务也关闭已经主动离房的连接");
+            check(reachedEof(rb), "停止服务关闭仍在线的对手连接");
+            Recorder recorder = new Recorder();
+            server.onLine(new Session(recorder), request("PING", "late", Json.map()));
+            check(recorder.lines.isEmpty(), "停止之后不再处理迟到请求或重新登记会话");
+            try (ServerSocket reusable = new ServerSocket(port)) {
+                check(reusable.isBound(), "停止后释放 TCP 监听端口");
+            }
+        } finally {
+            server.stop();
+        }
+    }
+
+    private static final class ClosingStore implements RankStore {
+        int closeCount;
+
+        @Override public boolean insert(RankRecord record) { return true; }
+        @Override public List<RankRecord> list(String difficulty, int limit) { return List.of(); }
+        @Override public String description() { return "self-test store"; }
+        @Override public void close() { closeCount++; }
+    }
+
+    private static void testTcpHeartbeatClose() throws Exception {
+        int port = unusedPort();
+        MatchServer server = new MatchServer();
+        server.startWatchdog(150);
+        server.start(port);
+        try (Socket client = new Socket("127.0.0.1", port);
+             BufferedReader reader = new BufferedReader(new InputStreamReader(
+                     client.getInputStream(), StandardCharsets.UTF_8))) {
+            client.setSoTimeout(3000);
+            sendLine(client, request("CREATE_ROOM", "timeout-room", difficulty("normal")));
+            check("ROOM_STATE".equals(packet(reader.readLine()).get("type")), "超时测试先建立真实房间");
+            Map<String, Object> abort = packet(reader.readLine());
+            check("ABORT".equals(abort.get("type"))
+                    && "心跳超时".equals(Json.object(abort.get("payload")).get("message")),
+                    "异步发送在关闭前把心跳超时通知送到真实客户端");
+            check(reachedEof(reader), "心跳超时通知之后实际关闭连接");
+        } finally {
+            server.stop();
+        }
+    }
+
+    private static void testStartupCleanup() throws Exception {
+        ClosingStore failedTcp = new ClosingStore();
+        int httpPort = unusedPort();
+        try (ServerSocket occupied = new ServerSocket(0)) {
+            boolean rejected = false;
+            try (var ignored = ServerMain.startServices(occupied.getLocalPort(), httpPort, failedTcp)) {
+                // 应在绑定 TCP 端口时失败。
+            } catch (IOException expected) {
+                rejected = true;
+            }
+            check(rejected && failedTcp.closeCount == 1, "TCP 启动失败时关闭存储");
+            try (ServerSocket released = new ServerSocket(httpPort)) {
+                check(released.isBound(), "TCP 启动失败时回收已启动的 HTTP 服务");
+            }
+        }
+        ClosingStore failedHttp = new ClosingStore();
+        int tcpPort = unusedPort();
+        try (ServerSocket occupied = new ServerSocket(0)) {
+            boolean rejected = false;
+            try (var ignored = ServerMain.startServices(tcpPort, occupied.getLocalPort(), failedHttp)) {
+                // 应在绑定 HTTP 端口时失败。
+            } catch (IOException expected) {
+                rejected = true;
+            }
+            check(rejected && failedHttp.closeCount == 1, "HTTP 启动失败时关闭存储");
+            try (ServerSocket released = new ServerSocket(tcpPort)) {
+                check(released.isBound(), "HTTP 启动失败没有留下 TCP 服务");
+            }
+        }
+        ClosingStore normal = new ClosingStore();
+        httpPort = unusedPort();
+        try (var services = ServerMain.startServices(tcpPort, httpPort, normal)) {
+            HttpResponse<String> response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+                    URI.create("http://127.0.0.1:" + httpPort + "/api/ranks?difficulty=easy"))
+                    .GET().build(), HttpResponse.BodyHandlers.ofString());
+            check(response.statusCode() == 200, "统一启动后 HTTP 查询可用");
+            services.close();
+            services.close();
+            check(normal.closeCount == 1 && services.httpWorkers.isShutdown(),
+                    "重复停止只关闭一次存储，并停止 HTTP 工作线程池");
+            try (ServerSocket released = new ServerSocket(httpPort)) {
+                check(released.isBound(), "正常停止后释放 HTTP 端口");
+            }
+        }
     }
 
     private static void check(boolean condition, String name) {
@@ -123,6 +348,22 @@ public final class SelfTest {
         list.sort(null);
         check(list.get(0) == c && list.get(1) == b, "固定排序 score DESC / played_at ASC");
         check(RankRecord.fromMap(a.toMap()).equals(a), "成绩线字段往返");
+        for (long invalid : new long[]{-1L, -2147483649L, -4294967296L,
+                Long.MIN_VALUE, (long) Integer.MAX_VALUE + 1}) {
+            Map<String, Object> wire = a.toMap();
+            wire.put("score", invalid);
+            try {
+                RankRecord.fromMap(wire);
+                throw new AssertionError("应在转 int 前拒绝越界分数：" + invalid);
+            } catch (IllegalArgumentException expected) {
+                checks++;
+            }
+        }
+        Map<String, Object> boundary = a.toMap();
+        boundary.put("score", 0L);
+        check(RankRecord.fromMap(boundary).score == 0, "允许零分");
+        boundary.put("score", (long) Integer.MAX_VALUE);
+        check(RankRecord.fromMap(boundary).score == Integer.MAX_VALUE, "允许 int 最大合法分数");
         try {
             new RankRecord("r4", "x", -1, "easy", 0);
             throw new AssertionError("应拒绝负分");
@@ -351,6 +592,8 @@ public final class SelfTest {
         check(packet(rd.ofType("ABORT")).get("room_code").equals(timedRoom)
                         && packet(re.ofType("ABORT")).get("room_code").equals(timedRoom),
                 "ABORT 携带房间码");
+        timed.onLine(d, request("PING", "late-after-timeout", Json.map()));
+        check(rd.count("PONG") == 0, "超时会话的迟到消息不能重新登记连接");
         timed.stop();
     }
 
@@ -363,6 +606,51 @@ public final class SelfTest {
         packet.put("match_id", matchId);
         packet.put("seq", seq);
         return Json.write(packet);
+    }
+
+    /** 走真正的 TCP 读循环，分别验证正常关闭和强制重置都会立即清理。 */
+    private static void testTcpDisconnectCleanup(boolean reset) throws Exception {
+        int port;
+        try (ServerSocket probe = new ServerSocket(0)) {
+            port = probe.getLocalPort();
+        }
+        MatchServer server = new MatchServer();
+        server.start(port);
+        String mode = reset ? "连接重置" : "正常关闭";
+        try (Socket a = new Socket("127.0.0.1", port);
+             Socket b = new Socket("127.0.0.1", port);
+             BufferedReader ra = new BufferedReader(new InputStreamReader(a.getInputStream(), StandardCharsets.UTF_8));
+             BufferedReader rb = new BufferedReader(new InputStreamReader(b.getInputStream(), StandardCharsets.UTF_8))) {
+            a.setSoTimeout(3000);
+            b.setSoTimeout(3000); // 若仍要等 15 秒心跳兜底，本测试会在这里失败。
+            sendLine(a, request("CREATE_ROOM", "create", Map.of("difficulty", "normal")));
+            String code = (String) packet(ra.readLine()).get("room_code");
+            sendLine(b, request("JOIN_ROOM", "join", Map.of("room_code", code, "difficulty", "normal")));
+            packet(rb.readLine());
+            packet(ra.readLine()); // 先读完第二名玩家加入的广播。
+            if (reset) a.setSoLinger(true, 0);
+            a.close();
+            Map<String, Object> abort = packet(rb.readLine());
+            check("ABORT".equals(abort.get("type")), mode + "后对手及时收到 ABORT");
+            check("连接断开".equals(Json.object(abort.get("payload")).get("message")),
+                    mode + "走断开清理，不等待心跳超时");
+            try (Socket c = new Socket("127.0.0.1", port);
+                 BufferedReader rc = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                c.setSoTimeout(3000);
+                sendLine(c, request("JOIN_ROOM", "old-room", Map.of("room_code", code, "difficulty", "normal")));
+                Map<String, Object> rejected = packet(rc.readLine());
+                check("ERROR".equals(rejected.get("type"))
+                        && "房间不存在".equals(Json.object(rejected.get("payload")).get("message")),
+                        mode + "后旧房间已移除");
+            }
+        } finally {
+            server.stop();
+        }
+    }
+
+    private static void sendLine(Socket socket, String line) throws Exception {
+        socket.getOutputStream().write((line + "\n").getBytes(StandardCharsets.UTF_8));
+        socket.getOutputStream().flush();
     }
 
     private static void testCloudHttp() throws Exception {
@@ -413,6 +701,17 @@ public final class SelfTest {
             check(((List<?>) body.get("records")).size() == 1, "重复上传只留一条");
             check("林巧".equals(Json.object(((List<?>) body.get("records")).get(0)).get("player_name")),
                     "中文姓名按 UTF-8 往返");
+
+            Map<String, Object> overflow = new RankRecord("invalid-low", "test", 0, "hard", 0).toMap();
+            overflow.put("score", -4294967296L);
+            HttpResponse<String> rejected = client.send(HttpRequest.newBuilder(
+                            URI.create(origin + "/api/ranks"))
+                    .POST(HttpRequest.BodyPublishers.ofString(Json.write(overflow), StandardCharsets.UTF_8)).build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            check(rejected.statusCode() == 400
+                    && "BAD_REQUEST".equals(Json.object(Json.parse(rejected.body())).get("code")),
+                    "完整负溢出成绩通过 HTTP 返回 400");
+            check(store.list("hard", 20).size() == 1, "负溢出记录未写入存储");
 
             HttpResponse<String> missing = client.send(HttpRequest.newBuilder(
                             URI.create(origin + "/api/ranks")).GET().build(),

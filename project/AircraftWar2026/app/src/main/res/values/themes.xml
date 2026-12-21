@@ -1,3 +1,4 @@
+<!-- 默认主题配置：决定应用整体控件风格与配色，清单通过 Theme.AircraftWar2026 使用。 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.AircraftWar2026" parent="Theme.Material3.DayNight.NoActionBar">

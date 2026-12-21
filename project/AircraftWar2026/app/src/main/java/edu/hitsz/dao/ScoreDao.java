@@ -9,6 +9,7 @@ import java.util.List;
  *
  * @author Q（林巧）
  */
+// 职责：数据层存储接口：查询、添加、删除成绩。文件版与 SQLite 版遵守同一契约，页面不直接拼 SQL 或读文件。
 public interface ScoreDao {
 
     /**

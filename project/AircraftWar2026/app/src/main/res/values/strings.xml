@@ -1,3 +1,4 @@
+<!-- 界面文案与格式化占位符的统一资源；Java 和静态布局通过 R.string 或 @string 引用。 -->
 <resources>
     <string name="app_name">AircraftWar2026</string>
     <string name="select_difficulty">选择游戏难度</string>
@@ -65,6 +66,7 @@
     <string name="online_request_invalid">暂时无法生成请求，请重试。</string>
     <string name="online_no_room">尚未加入房间</string>
     <string name="online_ready">准备</string>
+    <string name="online_waiting_opponent">等待对手加入</string>
     <string name="online_already_ready">已准备，等待开局</string>
     <string name="online_ready_queued">准备请求已进入发送队列，等待服务器确认。</string>
     <string name="online_room_updated">房间状态已更新。</string>

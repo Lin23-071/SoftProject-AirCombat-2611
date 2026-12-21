@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 静态联机游戏页：顶部返回和双方状态，下方 SurfaceView 占剩余空间；Activity 切布局但继续使用原 Socket。 -->
+
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/online_game_container"
@@ -15,6 +17,7 @@
         android:paddingStart="4dp"
         android:paddingEnd="12dp">
 
+        <!-- 48dp 触摸区域配返回箭头；退出后 Activity 生命周期关闭连接，不直接判本局输赢。 -->
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/button_online_game_exit"
             android:layout_width="48dp"
@@ -51,6 +54,7 @@
         android:padding="12dp"
         android:text="@string/online_match_playing" />
 
+    <!-- 自定义 SurfaceView，使用 XML 的 AttributeSet 构造，START 后由 Java 设置实际难度。 -->
     <edu.hitsz.aircraftwar2026.MySurfaceView
         android:id="@+id/online_game_view"
         android:layout_width="match_parent"

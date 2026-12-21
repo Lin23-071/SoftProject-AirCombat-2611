@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 静态联机结果录名页：只展示已校验的双方结果，保存操作复用 ScoreEntryViewModel 的本地存储流程。 -->
+
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/online_result_container"
     android:layout_width="match_parent"

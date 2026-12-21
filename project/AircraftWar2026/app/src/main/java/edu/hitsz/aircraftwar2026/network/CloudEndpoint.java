@@ -5,11 +5,14 @@ import java.net.URISyntaxException;
 import java.util.Locale;
 
 /** Origin only, e.g. http://10.0.2.2:8080; API paths are built centrally. */
+// 职责：云服务器地址对象：校验并规范化 HTTP/HTTPS 源地址，再拼接 /api/ranks 接口。拒绝把账号、查询或其他路径混入源地址。
 public final class CloudEndpoint {
     public final String origin;
 
+    // 保存已经规范化的源地址；外部应通过 parse 先校验再创建。
     private CloudEndpoint(String origin) { this.origin = origin; }
 
+    // 解析并规范化源地址，只保留合法协议、主机和端口；无效输入抛异常交给页面提示。
     public static CloudEndpoint parse(String value) {
         try {
             URI uri = new URI(value == null ? "" : value.trim());
@@ -28,13 +31,16 @@ public final class CloudEndpoint {
         }
     }
 
+    // 生成上传接口 URL：源地址加 /api/ranks。
     public String uploadUrl() { return origin + "/api/ranks"; }
 
+    // 校验难度并构造查询接口 URL，不接受任意查询片段。
     public String listUrl(String difficulty) {
         requireDifficulty(difficulty);
         return uploadUrl() + "?difficulty=" + difficulty;
     }
 
+    // 统一检查 easy、normal、hard，防止页面与服务端难度口径不一致。
     public static void requireDifficulty(String difficulty) {
         if (!"easy".equals(difficulty) && !"normal".equals(difficulty) && !"hard".equals(difficulty)) {
             throw new IllegalArgumentException("无效难度");

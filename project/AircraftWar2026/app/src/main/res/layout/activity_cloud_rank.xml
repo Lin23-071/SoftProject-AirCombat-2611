@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 静态只读云榜页：配置源地址及自动上传开关，按难度查询；查询或刷新时保存设置，列表复用 RankAdapter。 -->
+
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/cloud_container"
     android:layout_width="match_parent"
@@ -22,6 +24,7 @@
         android:inputType="textUri"
         android:singleLine="true" />
 
+    <!-- 默认关闭；保存设置后只对新保存成功的本局成绩生效，不批量上传历史记录。 -->
     <CheckBox
         android:id="@+id/check_cloud_automatic"
         android:layout_width="match_parent"
@@ -41,6 +44,7 @@
         android:text="@string/cloud_readonly_hint"
         android:textSize="12sp" />
 
+    <!-- 切难度会取消旧 HTTP 查询，并通过查询版本号过滤晚到响应。 -->
     <RadioGroup
         android:id="@+id/cloud_difficulty_group"
         android:layout_width="match_parent"
@@ -95,6 +99,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
+        <!-- 只读列表，不提供本地删除或上传按钮。 -->
         <ListView
             android:id="@+id/cloud_list"
             android:layout_width="match_parent"

@@ -18,6 +18,7 @@ import java.util.Set;
  * prepare 的状态机问题（课件第 23 页明确提到）；SoundPool 管短促音效，最多 3 路并发。
  * 所有播放决策交给 {@link AudioRouter}，本类只做「动作 → Android API」的翻译。
  */
+// 职责：Android 音频执行层：普通与 Boss 背景乐使用 MediaPlayer，短音效使用 SoundPool；按 AudioRouter 的动作播放并响应页面暂停、恢复、释放。
 public final class MusicManager implements AudioSink {
     private static final String TAG = "AircraftWarAudio";
 
@@ -36,6 +37,7 @@ public final class MusicManager implements AudioSink {
     private boolean released;
 
     /** A 块在 onCreate 里构造，并把它设为 GameCore 的 AudioSink。 */
+    // 创建普通与 Boss 音乐播放器，并异步加载短音效；释放资源由页面结束时调用 release。
     public MusicManager(Context context, boolean musicOn) {
         router = new AudioRouter(musicOn);
         bgmPlayer = MediaPlayer.create(context.getApplicationContext(), R.raw.bgm);
@@ -68,6 +70,7 @@ public final class MusicManager implements AudioSink {
     }
 
     /** 供 Activity 的「音乐开关」使用：切换时立即生效。 */
+    // 更新背景音乐开关并立即暂停或恢复当前应播放的曲目；短音效按独立规则处理。
     public void setMusicOn(boolean musicOn) {
         if (released) return;
         router.setMusicOn(musicOn);
@@ -80,11 +83,13 @@ public final class MusicManager implements AudioSink {
     }
 
     /** 新一局开始时调用。 */
+    // 新一局开始时执行路由器给出的普通背景乐动作。
     public void startBgm() {
         if (released || gameEnded) return;
         for (AudioAction action : router.start()) apply(action);
     }
 
+    // 标记后台，暂停背景乐与音效并清掉尚未加载的待播短音效。
     public void pauseForBackground() {
         if (released) return;
         foreground = false;
@@ -94,6 +99,7 @@ public final class MusicManager implements AudioSink {
         soundPool.autoPause();
     }
 
+    // 标记前台，游戏尚未结束时恢复短音效并按 Boss 状态恢复正确背景乐。
     public void resumeForForeground() {
         if (released) return;
         foreground = true;
@@ -102,6 +108,7 @@ public final class MusicManager implements AudioSink {
         resumeCurrentBgm();
     }
 
+    // 根据前台、结束、开关和 Boss 状态选择恢复哪一首背景乐。
     private void resumeCurrentBgm() {
         if (!foreground || gameEnded || !router.isMusicOn()) return;
         if (router.isBossActive()) {
@@ -111,6 +118,7 @@ public final class MusicManager implements AudioSink {
         }
     }
 
+    // 接收游戏事件，交给 AudioRouter 决策并执行；结束事件后锁定为游戏已结束。
     @Override
     public void cue(AudioCue cue) {
         if (released || gameEnded) return;
@@ -118,6 +126,7 @@ public final class MusicManager implements AudioSink {
         if (cue == AudioCue.GAME_OVER) gameEnded = true;
     }
 
+    // 将 AudioAction 逐项翻译成播放器操作，集中管理 Android 音频 API。
     private void apply(AudioAction action) {
         switch (action) {
             case START_BGM:
@@ -154,15 +163,18 @@ public final class MusicManager implements AudioSink {
         }
     }
 
+    // 仅在普通背景乐正在播放时暂停，保留可恢复状态。
     private void pauseBgm() {
         if (bgmPlayer != null && bgmPlayer.isPlaying()) bgmPlayer.pause();
     }
 
+    // 条件允许且未在播放时启动普通背景乐，避免与后台或结束状态冲突。
     private void resumeBgm() {
         if (foreground && !gameEnded && router.isMusicOn()
                 && bgmPlayer != null && !bgmPlayer.isPlaying()) bgmPlayer.start();
     }
 
+    // 短音效未异步加载完成时登记待播，完成后再播放；后台不播。
     private void playSound(int soundId) {
         if (!foreground) return;
         if (!loadedSounds.contains(soundId)) {
@@ -172,6 +184,7 @@ public final class MusicManager implements AudioSink {
         soundPool.play(soundId, 1f, 1f, 1, 0, 1f);
     }
 
+    // 暂停并把 Boss 曲目进度归零，下一次 Boss 出现从头开始。
     private void stopBossBgm() {
         if (bossPlayer == null) return;
         if (bossPlayer.isPlaying()) bossPlayer.pause();
@@ -179,6 +192,7 @@ public final class MusicManager implements AudioSink {
     }
 
     /** Activity.onDestroy / 退出游戏时调用，释放资源。 */
+    // 幂等取消加载监听并释放两个 MediaPlayer 和 SoundPool，后续事件不再播放。
     public void release() {
         if (released) return;
         released = true;

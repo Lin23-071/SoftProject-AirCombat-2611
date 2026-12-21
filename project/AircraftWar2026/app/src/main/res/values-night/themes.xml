@@ -1,3 +1,4 @@
+<!-- 夜间主题配置：系统进入深色模式时自动使用，与白天主题配套。 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.AircraftWar2026" parent="Theme.Material3.DayNight.NoActionBar">

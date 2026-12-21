@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 静态本地榜页：按难度查询，ListView 展示，空榜与失败提示独立；删除和上传操作在行布局中。 -->
+
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rank_container"
     android:layout_width="match_parent"

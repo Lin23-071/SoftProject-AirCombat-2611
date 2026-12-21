@@ -1,10 +1,8 @@
 package edu.hitsz.server;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +23,8 @@ public final class MatchServer {
     private final Map<String, Room> rooms = new LinkedHashMap<>();
     private final Map<Session, Room> sessionRooms = new LinkedHashMap<>();
     private final List<Session> sessions = new ArrayList<>();
+    // 另外记录实际 socket，确保刚接入、主动离房等阶段的连接也能随服务停止。
+    private final List<Socket> clientSockets = new ArrayList<>();
     private final SecureRandom random = new SecureRandom();
     private volatile boolean running = true;
     private ServerSocket serverSocket;
@@ -32,6 +32,9 @@ public final class MatchServer {
 
     /** Line-oriented protocol entry point; also used directly by the self-test. */
     public synchronized void onLine(Session session, String line) {
+        if (!running || session.isClosed()) {
+            return;
+        }
         session.touch();
         if (!sessions.contains(session)) {
             sessions.add(session);
@@ -184,6 +187,7 @@ public final class MatchServer {
     }
 
     public synchronized void onDisconnect(Session session) {
+        session.markClosed();
         disconnect(session, "连接断开");
     }
 
@@ -201,6 +205,9 @@ public final class MatchServer {
     }
 
     public synchronized void startWatchdog(long timeoutMillis) {
+        if (!running || watchdog != null) {
+            return;
+        }
         watchdog = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "match-heartbeat-watchdog");
             thread.setDaemon(true);
@@ -216,23 +223,43 @@ public final class MatchServer {
                     }
                 }
                 for (Session session : stale) {
+                    // 先停止接收该会话的新请求，再在锁外完成通知和关闭。
+                    session.markClosed();
                     Room room = sessionRooms.get(session);
                     if (room != null) {
                         session.send(Packets.abort(room, "心跳超时"));
                     }
                     disconnect(session, "心跳超时");
-                    session.close();
                 }
+            }
+            // 关闭连接放在房间锁之外，避免影响其他玩家处理消息。
+            for (Session session : stale) {
+                session.closeAfterSending();
             }
         }, 1000, 1000, TimeUnit.MILLISECONDS);
     }
 
-    public void start(int port) throws IOException {
+    public synchronized void start(int port) throws IOException {
+        if (!running || serverSocket != null) {
+            throw new IllegalStateException("服务已经启动或已停止，请新建服务实例");
+        }
         serverSocket = new ServerSocket(port);
+        ServerSocket listener = serverSocket;
         Thread acceptor = new Thread(() -> {
             while (running) {
                 try {
-                    Socket socket = serverSocket.accept();
+                    Socket socket = listener.accept();
+                    boolean accepted;
+                    synchronized (MatchServer.this) {
+                        accepted = running;
+                        if (accepted) {
+                            clientSockets.add(socket);
+                        }
+                    }
+                    if (!accepted) {
+                        socket.close();
+                        continue;
+                    }
                     Thread worker = new Thread(() -> serve(socket), "match-session");
                     worker.setDaemon(true);
                     worker.start();
@@ -253,54 +280,70 @@ public final class MatchServer {
     private void serve(Socket socket) {
         try (Socket closed = socket;
              BufferedReader reader = new BufferedReader(
-                     new InputStreamReader(closed.getInputStream(), StandardCharsets.UTF_8));
-             BufferedWriter writer = new BufferedWriter(
-                     new OutputStreamWriter(closed.getOutputStream(), StandardCharsets.UTF_8))) {
-            Session.Sink sink = new Session.Sink() {
-                @Override
-                public synchronized void send(String line) {
-                    try {
-                        writer.write(line);
-                        writer.newLine();
-                        writer.flush();
-                    } catch (IOException error) {
-                        System.err.println("[tcp] 发送失败：" + error.getMessage());
-                    }
-                }
-
-                @Override
-                public void close() {
-                    try {
-                        closed.close();
-                    } catch (IOException ignored) {
-                        // socket already gone
-                    }
-                }
-            };
+                     new InputStreamReader(closed.getInputStream(), StandardCharsets.UTF_8))) {
+            SocketOutbox sink = new SocketOutbox(closed);
             Session session = new Session(sink);
             synchronized (this) {
-                sessions.add(session);
+                if (running) {
+                    sessions.add(session);
+                }
             }
-            String line;
-            while ((line = reader.readLine()) != null) {
-                onLine(session, line);
+            try {
+                String line;
+                while (running && (line = reader.readLine()) != null) {
+                    onLine(session, line);
+                }
+            } finally {
+                sink.close();
+                // 正常读完和读取失败都要立即清理房间、通知对手，不等心跳超时。
+                onDisconnect(session);
             }
-            onDisconnect(session);
         } catch (IOException error) {
             System.err.println("[tcp] 会话结束：" + error.getMessage());
+        } finally {
+            synchronized (this) {
+                clientSockets.remove(socket);
+            }
         }
     }
 
-    public synchronized void stop() {
-        running = false;
-        if (watchdog != null) {
-            watchdog.shutdownNow();
+    public void stop() {
+        List<Session> active;
+        List<Socket> clients;
+        ServerSocket listener;
+        ScheduledExecutorService timer;
+        synchronized (this) {
+            if (!running) {
+                return;
+            }
+            running = false;
+            active = new ArrayList<>(sessions);
+            clients = new ArrayList<>(clientSockets);
+            clientSockets.clear();
+            sessions.clear();
+            sessionRooms.clear();
+            rooms.clear();
+            listener = serverSocket;
+            timer = watchdog;
         }
-        if (serverSocket != null) {
+        if (timer != null) {
+            timer.shutdownNow();
+        }
+        if (listener != null) {
             try {
-                serverSocket.close();
+                listener.close();
             } catch (IOException ignored) {
                 // already closed
+            }
+        }
+        for (Session session : active) {
+            session.close();
+        }
+        for (Socket client : clients) {
+            try {
+                client.close();
+            } catch (IOException ignored) {
+                // 连接可能已经由读取线程关闭。
             }
         }
     }

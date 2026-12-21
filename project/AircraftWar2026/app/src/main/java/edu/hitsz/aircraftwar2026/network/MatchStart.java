@@ -6,12 +6,14 @@ import java.util.HashSet;
 import java.util.List;
 
 /** Immutable START information; room identity is checked by LobbySession. */
+// 职责：服务端开局数据：固定本局 ID、房间号、难度和两名玩家身份；构造时校验，后续消息依据这些身份判断是否属于本局。
 public final class MatchStart {
     public final String matchId;
     public final String roomCode;
     public final String difficulty;
     public final List<String> playerIds;
 
+    // 校验对局号、房间号、难度及两名不同玩家，将身份列表拷贝成只读数据。
     public MatchStart(String matchId, String roomCode, String difficulty, List<String> playerIds) {
         if (matchId == null || matchId.trim().isEmpty()
                 || roomCode == null || roomCode.trim().isEmpty()) {

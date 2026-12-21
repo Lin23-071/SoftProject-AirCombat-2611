@@ -5,10 +5,14 @@ public final class Session {
     public interface Sink {
         void send(String line);
         void close();
+        default void closeAfterSending() {
+            close();
+        }
     }
 
     private final Sink sink;
     private String playerId;
+    private volatile boolean closed;
     private volatile long lastSeenMillis = System.currentTimeMillis();
 
     public Session(Sink sink) {
@@ -36,6 +40,20 @@ public final class Session {
     }
 
     public void close() {
+        markClosed();
         sink.close();
+    }
+
+    public void closeAfterSending() {
+        markClosed();
+        sink.closeAfterSending();
+    }
+
+    boolean isClosed() {
+        return closed;
+    }
+
+    void markClosed() {
+        closed = true;
     }
 }

@@ -25,6 +25,13 @@ public class LobbySessionTest {
         return session;
     }
 
+    private LobbySession joinedWithPeer() {
+        LobbySession session = joined();
+        assertTrue(session.applyRoomState(new RoomState("A", "self", "normal", Arrays.asList(
+                new RoomState.Member("self", false), new RoomState.Member("peer", false))), ""));
+        return session;
+    }
+
     @Test public void disconnectedCannotSendRoomActions() {
         LobbySession session = new LobbySession();
         assertFalse(session.canRequestRoom());
@@ -53,15 +60,23 @@ public class LobbySessionTest {
         assertTrue(session.matchesPending("join-1"));
     }
 
-    @Test public void matchingJoinEnablesReadyAndLocksRoomActions() {
+    @Test public void secondMemberEnablesReadyAndLocksRoomActions() {
         LobbySession session = joined();
         assertFalse(session.canRequestRoom());
+        assertFalse(session.canReady());
+        assertTrue(session.applyRoomState(new RoomState("A", "self", "normal", Arrays.asList(
+                new RoomState.Member("self", false), new RoomState.Member("peer", false))), ""));
         assertTrue(session.canReady());
         assertFalse(session.hasPendingRequest());
     }
 
+    @Test(expected = IllegalStateException.class)
+    public void aloneCannotBeginReadyRequest() {
+        joined().beginReadyRequest("ready-alone");
+    }
+
     @Test public void readyDoesNotBecomeTrueUntilServerConfirms() {
-        LobbySession session = joined();
+        LobbySession session = joinedWithPeer();
         session.beginReadyRequest("ready-1");
         assertFalse(session.getRoom().isSelfReady());
         assertFalse(session.canReady());
@@ -72,7 +87,7 @@ public class LobbySessionTest {
     }
 
     @Test public void memberBroadcastDoesNotAcknowledgePendingReady() {
-        LobbySession session = joined();
+        LobbySession session = joinedWithPeer();
         session.beginReadyRequest("ready-1");
         RoomState update = new RoomState("A", "self", "normal", Arrays.asList(
                 new RoomState.Member("self", false), new RoomState.Member("peer", true)));
@@ -82,7 +97,7 @@ public class LobbySessionTest {
     }
 
     @Test public void serverConfirmedReadyBroadcastAlsoAcknowledgesReady() {
-        LobbySession session = joined();
+        LobbySession session = joinedWithPeer();
         session.beginReadyRequest("ready-1");
         assertTrue(session.applyRoomState(room("A", "self", "normal", true), ""));
         assertFalse(session.hasPendingRequest());
@@ -90,7 +105,7 @@ public class LobbySessionTest {
     }
 
     @Test public void wrongErrorDoesNotUnlockPendingRequest() {
-        LobbySession session = joined();
+        LobbySession session = joinedWithPeer();
         session.beginReadyRequest("ready-1");
         assertFalse(session.rejectRequest("old-request"));
         assertTrue(session.matchesPending("ready-1"));
@@ -116,7 +131,7 @@ public class LobbySessionTest {
     }
 
     @Test public void disconnectClearsRoomAndPendingRequest() {
-        LobbySession session = joined();
+        LobbySession session = joinedWithPeer();
         session.beginReadyRequest("ready-1");
         session.disconnect();
         assertNull(session.getRoom());
@@ -171,7 +186,7 @@ public class LobbySessionTest {
     }
 
     @Test public void authoritativeStartCompletesPendingReadyAndLocksLobby() {
-        LobbySession session = joined();
+        LobbySession session = joinedWithPeer();
         session.beginReadyRequest("ready-1");
         assertTrue(session.startMatch(match("m1", "A", "normal", "self")));
         assertFalse(session.hasPendingRequest());
