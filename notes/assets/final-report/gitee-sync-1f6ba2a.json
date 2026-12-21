@@ -1,0 +1,11 @@
+{
+  "verified_at": "2026-12-21T22:29:59+08:00",
+  "repository": "https://gitee.com/fanzhi0918/soft-project-air-combat-2611",
+  "ref": "refs/heads/main",
+  "gitee_commit": "1f6ba2a5cab50753bd82f70a8b6f6f4c32c763d1",
+  "github_commit": "1f6ba2a5cab50753bd82f70a8b6f6f4c32c763d1",
+  "local_commit": "1f6ba2a5cab50753bd82f70a8b6f6f4c32c763d1",
+  "history_count": 56,
+  "verification": "git ls-remote分别读取两端main；git fetch gitee main后导出gitee/main的完整日志。",
+  "scope": "这是报告补充前的同步快照；后续文档提交会使main继续前进，原始节点与作者、日期保留。"
+}

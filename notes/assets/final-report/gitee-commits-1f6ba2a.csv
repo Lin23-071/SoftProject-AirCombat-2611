@@ -1,0 +1,57 @@
+﻿commit,author_date,author,subject
+1f6ba2a5cab50753bd82f70a8b6f6f4c32c763d1,2026-12-21T21:44:06+08:00,Fanzhiyuan,docs: 完成结项报告填写与运行截图并加入网页编辑导出
+41d7ada6e099362a5d921660bb82797a750a8feb,2026-12-21T20:26:11+08:00,Fanzhiyuan,merge: 完成实验五客户端与服务端联调
+787eb11bde9a6ccc189640ea2f606cd5ff8e191c,2026-12-21T20:25:34+08:00,Fanzhiyuan,fix: 完成实验五联调修复并同步源码注释与验收记录
+001287560132758f927cefacce05783b1d83f544,2026-12-21T18:29:15+08:00,Fanzhiyuan,merge: 本地整合 Q 的实验五服务端与交接笔记
+f60f6b7afbcc926a7b0ba4b37cb063ff95a2aa60,2026-12-21T18:18:48+08:00,Qiao Lin,docs: 核对课件原文——实验六为2学时的自选扩展、无单独材料，并补记任务书最初的两项网络功能
+fe24b55bc97e9edb1193aeb235e9b625f2458a12,2026-12-21T18:15:26+08:00,Qiao Lin,docs: 补结题验收准备与共同页状态回填——M6扩展登记、M7证据清单、演示SOP及给卷交接要点
+b9d84c6ca692d1bd1cc4b43b12e03f752510e532,2026-12-21T17:59:42+08:00,Qiao Lin,feat: 补服务端协议边界自测与心跳看门狗修复——70项自测、给卷契约核对清单及AI日志追记
+a81267b3a85ed918ff8b792298a695d033635be5,2026-12-17T21:31:36+08:00,Qiao Lin,feat: 补齐服务端SQLite正式路径与双测试客户端——修复数据目录创建、验证重启留存与两端一致结算
+cac140951e90099ad8f5a8862dd4cef4364ac7e4,2026-12-17T18:43:38+08:00,Qiao Lin,feat: M5-0契约核对与M5-1独立Java服务端——TCP房间结算心跳+HTTP云榜与SQLite存储，55项自测及端到端联调通过
+dcd1d0aea265a4ffa3c0db06d468a908d1eb07dc,2026-12-17T08:44:48+08:00,Fanzhiyuan,feat: 实现实验五联机客户端与云排行榜
+502dfed9ef6efca285cc85d646e5a17ac60dde93,2026-12-11T16:31:52+08:00,Fanzhiyuan,docs: 归档实验五素材并同步网络分工与实验四验收记录
+d1957a453a10fb1cea8566ba7093a12915f408ac,2026-12-11T13:21:20+08:00,Qiao Lin,feat: M4-4联调接线——RankingStoreAdapter互转+Application注册SQLite工厂+3项适配测试，43项单测通过
+08c6aeed5cba37249354d0dc8f213ad2f9a59d4a,2026-12-11T13:06:25+08:00,Qiao Lin,merge: 合入卷的实验四排行榜页面与交互
+f55fab3bf9241a0e63b51071ea5766ba006dfa7c,2026-12-11T13:06:13+08:00,Qiao Lin,merge: 合入Q的实验四成绩存储数据层
+cbb124e77dabd827454c45780352f01fb6681a43,2026-12-11T12:31:16+08:00,Qiao Lin,feat: M4-4数据侧切换——ScoreDaoFactory.create返回SQLite版并保留文件版对照入口
+e1052b9925530c8f8c25804d154e4ecc2c97fc2a,2026-12-11T12:30:06+08:00,Qiao Lin,feat: M4-3 SQLite成绩存储——RankDbHelper+SQLiteScoreDao+5项设备测试，单测40项与双APK编译通过
+d029e0b5cf22ad8c8eab95e20539557196743988,2026-12-11T12:25:17+08:00,Qiao Lin,feat: M4-1文件版成绩存储——ScoreJsonCodec+FileScoreDao+ScoreDaoFactory，40项单测与APK构建通过
+f7b3337045936aaeb3d1fa9a952e9bd47c10af4a,2026-12-11T12:12:46+08:00,Qiao Lin,feat: M4-0成绩模型与ScoreDao接口——PlayerScore字段对齐RankRecord+构造校验+排序口径，34项单测全绿
+18f457483ade84cda36302bfb11e544bdd020ef3,2026-12-11T12:04:59+08:00,Qiao Lin,note: 新增实验四Q的数据层开工笔记与M4-0接口讲解，重建站点
+14acdb5841446423a7782b8059cce795f846a5f3,2026-12-09T16:29:30+08:00,Fanzhiyuan,feat: 完成卷的实验四排行榜界面交互并补齐数据接线交接
+3b56c3c83082cec4a81ea951ff31873694774c62,2026-12-01T23:26:47+08:00,Fanzhiyuan,note: 补齐实验四知识任务与两人分工并同步交接状态
+be035a00077d72cd7a05cc2bf73c6632a37fc301,2026-12-01T23:04:56+08:00,Fanzhiyuan,merge: 合入实验三页面音频与验收修复
+b069b5d69e8749180e6edcc2e776a9982d332184,2026-12-01T23:04:54+08:00,Fanzhiyuan,fix: 完成实验三验收并修复游戏与音频状态
+2a3b8dd37e40d5cd4e8dd880fab2704b2c61beac,2026-11-30T16:21:26+08:00,Fanzhiyuan,feat: 集成实验三页面音频并记录待验证项
+e09b9c32e98fb52d3abee90a7ec595a416809a06,2026-11-30T14:34:54+08:00,Fanzhiyuan,Merge remote-tracking branch 'origin/feat/m3-audio-engine' into feat/m3-integration
+ae7005a839021fe1fd1a7fbd27d9bf2aebc95e88,2026-11-28T11:09:38+08:00,Fanzhiyuan,feat: 添加难度选择和游戏结束导航
+964093df35cc63dba6fd2840066c85626dfec716,2026-11-28T09:43:46+08:00,Qiao Lin,note: 记录M3音频引擎进展与接线说明，确立讲解式协作D-14
+bfbe27435c1a3614fb11161c8d30206616b993b6,2026-11-28T09:40:29+08:00,Qiao Lin,feat: M3音频引擎——music包+BGM切换路由+6个音效资源+事件单测
+09e4de4e43a6db10dd6c18c0429688b36be74d29,2026-11-28T09:35:24+08:00,Qiao Lin,note: D-13 分支生命周期约定，清理实验二遗留分支
+2ac497051c4acacc57c9890a77b6d0cf0c1827cc,2026-11-28T09:32:16+08:00,Qiao Lin,note: 实验二结题核查与实验三分工规划（双分支方案）
+04102d9ecb69658ccb39d306765ff9d27680ed69,2026-11-28T09:16:47+08:00,Qiao Lin,Merge remote-tracking branch 'origin/main'
+8b38e93bc219cca87962bd241e3a4a8095dab657,2026-11-28T09:16:26+08:00,Qiao Lin,chore: 归档课程原始材料到 原始素材/实验N，新增素材索引页
+2fdaa5f95d17e428ba0e609fd3309d8f95605cb4,2026-11-24T12:50:27+08:00,Fanzhiyuan,docs: 保留待验收项目未完成状态
+cc648b2b71e9fb917b9d6c895c673205bcabc856,2026-11-24T12:49:44+08:00,Fanzhiyuan,docs: clarify M2 validation status
+4bd4b5575573983f451cc63ecac82f298fa3c5a7,2026-11-24T12:41:15+08:00,Fanzhiyuan,perf: 改善战场帧节奏与拖动响应，验证非致命受击
+370489d5ca8ba90402ebbfdf6cf83f11980cea25,2026-11-24T12:20:25+08:00,Fanzhiyuan,note: 记录实验二模拟器验收与逻辑测试结果
+fc2daba2015ce5fcd7a9b773ba93795b4ad6fb87,2026-11-24T12:20:05+08:00,Fanzhiyuan,feat: 完成实验二滚动绘制、触摸边界与碰撞计分
+60a1c0ca572d39dd2a8428b0dbef338c4a78ffb5,2026-11-24T11:55:18+08:00,Fanzhiyuan,note: 记录模拟器配置和验收进度
+78736716c95218579ae0a3a74a5f3ec0faa321fe,2026-11-24T11:41:44+08:00,Qiao Lin,doc: M2改为产出/验收双轨分工，给卷留实机验证与优化项
+389d2780421a73687b12f72d9ea375f25a0219d5,2026-11-24T11:39:08+08:00,Qiao Lin,feat: M2逻辑层全量迁移，GameCore驱动的四步路线打通(APK构建通过)
+28072a19c910dfa6ea40fd0d18bdb69b42860965,2026-11-24T11:21:40+08:00,Qiao Lin,doc: 撤回 m2-res 标签并同步笔记记录
+ec09800520ad5a614e137b1942df9d7a0d898d25,2026-11-24T11:19:54+08:00,Qiao Lin,doc: 记录 m2-res 版本 tag 已推送
+91f64862a4d5257ca53d08c26f46563dd80f4134,2026-11-24T11:15:29+08:00,Qiao Lin,feat: 完整改造图片加载链路，负责人口径统一标Q
+40fdbfdefd8548d73a2153b7e04e60492d46d8a0,2026-11-24T11:12:11+08:00,Qiao Lin,feat: M2二级分工与图片资源入工程(ImageManager骨架)
+dd9802fe9c2f9027013cd19b837a6fa4891bbcdf,2026-11-24T10:03:19+08:00,Qiao Lin,note: 新增AI使用日志与分工接口契约草案
+663646290864110cd0fc9a3f417330ce235b5777,2026-11-24T09:38:54+08:00,Qiao Lin,doc: 补记双仓一次推送用法
+07cc71b1eec08abaef7acab4d6b2bcb6e48f0dc9,2026-11-24T09:37:18+08:00,Qiao Lin,chore: 初始化 AircraftWar2026 工程骨架并接入 Gitee 双仓
+fd76ea7a84058f62fea84309226940990cbb83fa,2026-11-24T09:13:19+08:00,Qiao Lin,note: D-04/D-06 决策落定与工作区结构同步 windows-original
+ff7b74dcdbd4447b4b48b58b4411e03ff14a8ad9,2026-11-24T09:13:16+08:00,Qiao Lin,chore: Windows 端 AircraftWar 原版入库（迁移基线，只读冻结）
+7f6f80622b4a741a6e29a2020e50941d752e68f1,2026-11-24T09:06:28+08:00,Qiao Lin,note: 实验1-3材料归档与实验二/三笔记（修正实验对应口径）
+ac478573284e89c5ab6e812e0f0a23d2a71d435e,2026-11-22T22:17:37+08:00,Fanzhiyuan,doc: 更新任务书草稿
+13c948bda0620ca762c30f4b456f48ce143ad050,2026-11-12T10:13:13+08:00,Fanzhiyuan,note: 完善任务书填写与渲染
+49ebf409668a25282548575b2e121e1c504d0279,2026-11-12T09:37:32+08:00,Qiao Lin,doc: 记录 GitHub 仓库地址与协作方式
+408124fa509baedfbe2097a9ea2488d823aeb397,2026-11-12T09:36:33+08:00,Qiao Lin,chore: 移除临时截图并加入忽略规则
+3b56da44aa4382daf9cb7099090c9cd1dd3c6b57,2026-11-12T09:34:09+08:00,Qiao Lin,chore: 统一换行符（.gitattributes）
+e5782d30c7a41703345d0b22f6e7777e6806fa98,2026-11-12T09:33:52+08:00,Qiao Lin,chore: 初始化软件构造实践工作区（笔记站 + 实验一材料）

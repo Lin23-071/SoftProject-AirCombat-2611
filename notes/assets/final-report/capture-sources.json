@@ -18,5 +18,16 @@
     "12-user-disconnection.png"
   ],
   "online_capture_note": "补录联机与结算使用真实Android客户端+正式服务端代码+协议测试对手；用户实际双Android验证另附原始截图。",
-  "image_processing": "仅原文件复制或原生screencap，无裁剪、合成、改字。"
+  "image_processing": "运行图与用户截图仅原文件复制或原生screencap；日志截图来自完整真实日志的本地HTML导出页，单独注明来源，没有改写提交信息。",
+  "submission_evidence": {
+    "user_push_screenshot": "13-user-gitee-push.png",
+    "log_screenshots": [
+      "14-gitee-log-1.png",
+      "15-gitee-log-2.png",
+      "16-gitee-log-3.png",
+      "17-gitee-log-4.png"
+    ],
+    "log_source": "git fetch gitee main后的gitee/main，1f6ba2a，56条；本地HTML日志导出页原生截图，非Gitee网页截图。",
+    "verification_receipt": "gitee-sync-1f6ba2a.json"
+  }
 }
